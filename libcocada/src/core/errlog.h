@@ -24,6 +24,7 @@
 
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <inttypes.h>
 
 /**
@@ -31,49 +32,49 @@
  * @brief Error logging
  * @author Paulo Fonseca
  *
- * COCADA defines four debug levels, as defined by the DEBUG_LVL macro,
- * which is often declared at compile time with the appropriate compiler
- * option (`-DDEBUG_LVL=L` in `gcc`).
+ * This module provides macros for three kinds of events, in decreasing
+ * order of severity: **Errors**, **Warnings** and **Debug** messages.
  *
- * The four levels in increasing sensitivity are
+ * -  **Errors** are critical, unrecoverable conditions which cause the
+ * program to print a message and exit with `EXIT_FAILURE` status.
+ * Error macros (`ERROR`, `ERROR_IF`, `ERROR_ASSERT`, ...) are
+ * **always active**, regardless of the debug level. Code following an
+ * Error may therefore safely assume that the error condition does not
+ * hold. Error macros should NOT be used for cheap precondition checks
+ * that one may want to disable for performance. Use the standard
+ * `assert` (disabled by `NDEBUG`) for those.
  *
- * - Off      (DEBUG_LVL=0)
- * - Error    (DEBUG_LVL=1)
- * - Warning  (DEBUG_LVL=2)
- * - Debug    (DEBUG_LVL=3 Default)
+ * - **Warnings** report recoverable errors or extreme conditions which
+ * do not abort the program but may result in suboptimal behaviour.
  *
- * The Off level is used to turn off all verifications in the code.
+ * - **Debug** messages report specific information about the program
+ * state during execution.
  *
- * The error level is used for checking critical, unrecoverable error
- * conditions that cause the program to exit with a EXIT_FAILURE status.
+ * Warnings and Debug messages are purely diagnostic and do not alter
+ * the control flow of the program. Whether they are emitted depends
+ * on the debug level, defined by the DEBUG_LVL macro, often declared
+ * at compile time with the appropriate compiler option
+ * (`-DDEBUG_LVL=L` in `gcc`). The three levels are
  *
- * The warning level is used for recoverable errors or extreme conditions
- * which do not abort the program but may result in suboptimal behaviour.
+ * - Error    (DEBUG_LVL=0) Errors only
+ * - Warning  (DEBUG_LVL=1) Errors + Warnings
+ * - Debug    (DEBUG_LVL=2) Errors + Warnings + Debug (Default)
  *
- * The debug level is used for conditionally reporting specific
- * information about the program state during execution.
- *
- * These levels are strictly hierarchical. Any event of a level `L` is
- * also pertinent to levels greater than `L`. That is, an Error event
- * is also a Warning and a Debug event. A Warning is also a Debug info
- * but not an Error. A Debug event is just a Debug info event and nothing
- * else. Conversely, an event is only considered if its level is
- * >= DEBUG_LVL. For example, all Warning events are disregarded if
- * DEBUG_LVL=1 (Error level). This module provides macros for triggering
- * and reporting  such events.
+ * All macros must be followed by  a semicolon, e.g.
+ * `ERROR_IF(n == 0, "Empty input.\n");`.
  */
 
 
 #ifndef DEBUG_LVL
-#warning Unset debug level (DEBUG_LVL). Setting to default DEBUG(3) level.
+#warning Unset debug level (DEBUG_LVL). Setting to default DEBUG(2) level.
 /**
  * @brief The debug level described in the module documentation
  */
-#define DEBUG_LVL 3
-#elif DEBUG_LVL<0 || DEBUG_LVL>3
-#warning Invalid debug level (DEBUG_LVL). Setting to default DEBUG(3) level.
+#define DEBUG_LVL 2
+#elif DEBUG_LVL<0 || DEBUG_LVL>2
+#warning Invalid debug level (DEBUG_LVL). Setting to default DEBUG(2) level.
 #undef DEBUG_LVL
-#define DEBUG_LVL 3
+#define DEBUG_LVL 2
 #endif
 
 /**
@@ -83,21 +84,22 @@ void print_trace(FILE *);
 
 
 // ------------------------ ERROR ---------------------------
-
-#if DEBUG_LVL>=1
+// Always active, regardless of DEBUG_LVL.
 
 /**
  * @brief Triggers an ERROR and prints an error message to an
- * output stream after which the program exits with `
- * EXIT_FAILURE` status.
+ * output stream after which the program exits with
+ * `EXIT_FAILURE` status.
  *
  * @param STREAM The output stream
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
-#define FERROR(STREAM, FORMAT, ...)\
-	fprintf(STREAM,  "Error: " FORMAT, ##__VA_ARGS__ ); \
-	exit(EXIT_FAILURE);
+#define FERROR(STREAM, FORMAT, ...) \
+	do { \
+		fprintf(STREAM, "Error: " FORMAT, ##__VA_ARGS__); \
+		exit(EXIT_FAILURE); \
+	} while (0)
 
 
 /**
@@ -119,9 +121,11 @@ void print_trace(FILE *);
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FERROR_IF(CONDITION, STREAM, FORMAT, ...) \
-	if ( CONDITION ) { \
-		FERROR(STREAM, FORMAT, ##__VA_ARGS__)\
-	}
+	do { \
+		if (CONDITION) { \
+			FERROR(STREAM, FORMAT, ##__VA_ARGS__); \
+		} \
+	} while (0)
 
 
 /**
@@ -154,32 +158,23 @@ void print_trace(FILE *);
 #define ERROR_ASSERT(ASSERTION, FORMAT, ...) \
 	FERROR_ASSERT(ASSERTION, stderr, FORMAT, ##__VA_ARGS__)
 
-#else
-
-#define FERROR(IGN, ORE, ...) ((void)0)
-#define ERROR(IGNORE, ...) ((void)0)
-#define FERROR_IF(IG, NO, RE, ...) ((void)0)
-#define ERROR_IF(IGN, ORE, ...) ((void)0)
-#define FERROR_ASSERT(IG, NO, RE, ...) ((void)0)
-#define ERROR_ASSERT(IGN, ORE, ...) ((void)0)
-
-#endif
-
 
 // ------------------------ WARNING ---------------------------
 
-#if DEBUG_LVL>=2
+#if DEBUG_LVL>=1
 
 /**
- * @brief Issues a WARNING and prints an error message to
- * an output stream if DEBUG_LVL>=2. Otherwise nothing takes place.
+ * @brief Issues a WARNING and prints a message to
+ * an output stream if DEBUG_LVL>=1. Otherwise nothing takes place.
  *
  * @param STREAM The output stream
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FWARN(STREAM, FORMAT, ...) \
-	fprintf(STREAM,  "Warning: "FORMAT, ##__VA_ARGS__ )
+	do { \
+		fprintf(STREAM, "Warning: " FORMAT, ##__VA_ARGS__); \
+	} while (0)
 
 
 /**
@@ -191,7 +186,7 @@ void print_trace(FILE *);
 
 /**
  * @brief Conditionally issues a WARNING and prints a message to
- * an output stream. If DEBUG_LVL < 2 nothing takes place regardless of
+ * an output stream. If DEBUG_LVL < 1 nothing takes place regardless of
  * the condition.
  *
  * @param STREAM The output stream
@@ -201,9 +196,11 @@ void print_trace(FILE *);
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FWARN_IF(CONDITION, STREAM, FORMAT, ...) \
-	if ( CONDITION ) { \
-		fprintf(STREAM,  "Warning: " FORMAT, ##__VA_ARGS__ ); \
-	}
+	do { \
+		if (CONDITION) { \
+			FWARN(STREAM, FORMAT, ##__VA_ARGS__); \
+		} \
+	} while (0)
 
 
 /**
@@ -216,19 +213,17 @@ void print_trace(FILE *);
 
 /**
  * @brief Issues a WARNING if an assertion is false and prints
- * an error message to an output stream.
- * If DEBUG_LVL < 2 nothing takes place regardless of the assertion.
+ * a message to an output stream.
+ * If DEBUG_LVL < 1 nothing takes place regardless of the assertion.
  *
  * @param STREAM The output stream
  * @param ASSERTION The condition which, if not satisfied, triggers
- * the Error.
+ * the Warning.
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FWARN_ASSERT(ASSERTION, STREAM, FORMAT, ...) \
-	if ( !(ASSERTION) ) { \
-		fprintf(STREAM,  "Warning: " FORMAT, ##__VA_ARGS__ ); \
-	}
+	FWARN_IF(!(ASSERTION), STREAM, FORMAT, ##__VA_ARGS__)
 
 
 /**
@@ -251,18 +246,20 @@ void print_trace(FILE *);
 
 // ------------------------ DEBUG ---------------------------
 
-#if DEBUG_LVL>=3
+#if DEBUG_LVL>=2
 
 /**
  * @brief Prints a DEBUG info message to an output stream
- * if DEBUG_LVL=3. Otherwise nothing takes place.
+ * if DEBUG_LVL>=2. Otherwise nothing takes place.
  *
  * @param STREAM The output stream
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FDEBUG(STREAM, FORMAT, ...) \
-	fprintf(STREAM,  "Debug: " FORMAT, ##__VA_ARGS__ );
+	do { \
+		fprintf(STREAM, "Debug: " FORMAT, ##__VA_ARGS__); \
+	} while (0)
 
 
 /**
@@ -274,19 +271,21 @@ void print_trace(FILE *);
 
 /**
  * @brief Conditionally prints a DEBUG info message to
- * an output stream. If DEBUG_LVL < 3 nothing takes place
+ * an output stream. If DEBUG_LVL < 2 nothing takes place
  * regardless of the condition.
  *
  * @param STREAM The output stream
  * @param CONDITION The condition that has to be satisfied for
- * the warning.
+ * the message.
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FDEBUG_IF(CONDITION, STREAM, FORMAT, ...) \
-	if ( CONDITION ) { \
-		fprintf(STREAM,  "Debug: " FORMAT, ##__VA_ARGS__ );\
-	}
+	do { \
+		if (CONDITION) { \
+			FDEBUG(STREAM, FORMAT, ##__VA_ARGS__); \
+		} \
+	} while (0)
 
 
 /**
@@ -300,18 +299,16 @@ void print_trace(FILE *);
 /**
  * @brief Prints a DEBUG info message to an output stream if
  * an assertion is false.
- * If DEBUG_LVL < 3 nothing takes place regardless of the assertion.
+ * If DEBUG_LVL < 2 nothing takes place regardless of the assertion.
  *
  * @param STREAM The output stream
  * @param ASSERTION The condition which, if not satisfied, triggers
- * the Error.
+ * the message.
  * @param FORMAT Is the format string of the message, followed
  * by the variable list of arguments as in `printf`-like functions.
  */
 #define FDEBUG_ASSERT(ASSERTION, STREAM, FORMAT, ...) \
-	if ( !(ASSERTION) ) { \
-		fprintf(STREAM,  "Debug: " FORMAT, ##__VA_ARGS__ );\
-	}
+	FDEBUG_IF(!(ASSERTION), STREAM, FORMAT, ##__VA_ARGS__)
 
 
 /**
@@ -323,10 +320,12 @@ void print_trace(FILE *);
 
 
 /**
- * @brief Executes a statement if in DEBUG mode, i.e. if  DEBUG_LVL >= 3
+ * @brief Executes a statement if in DEBUG mode, i.e. if DEBUG_LVL >= 2
  */
-#define DEBUG_EXEC(STATEMENT)\
-	{STATEMENT;}\
+#define DEBUG_EXEC(STATEMENT) \
+	do { \
+		STATEMENT; \
+	} while (0)
 
 #else
 

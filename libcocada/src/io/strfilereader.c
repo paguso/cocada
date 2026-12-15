@@ -164,11 +164,16 @@ static strread_vt _strread_vt  = {
 };
 
 
-strfilereader *strfilereader_new_from_path(const char *path)
+strfilereader_new_from_path_res strfilereader_new_from_path(const char *path)
 {
 	FILE *src = fopen(path, "r");
 	if (!src) {
-		return NULL;
+		code_msg_err cm;
+		cm.code = errno;
+		cm.msg = strerror(errno);
+		return (strfilereader_new_from_path_res) {
+			.ok=false, .val.err = cm
+		};
 	}
 	strfilereader *ret = NEW(strfilereader);
 	ret->_t_strread.impltor = ret;
@@ -176,7 +181,9 @@ strfilereader *strfilereader_new_from_path(const char *path)
 	ret->src = src;
 	ret->own_stream = true;
 	ret->pos = 0;
-	return ret;
+	return (strfilereader_new_from_path_res) {
+		.ok = true, .val.ok = ret
+	};
 }
 
 

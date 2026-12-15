@@ -108,7 +108,7 @@ void test_strview_split(CuTest *tc)
 	size_t len = strlen(str);
 	strview sview = strview_build(str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	strview_iter *iter = strview_split(&sview, sep, sep_len);
+	strview_iter *iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -123,7 +123,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -138,7 +138,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -153,7 +153,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -168,7 +168,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -183,7 +183,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
@@ -198,7 +198,7 @@ void test_strview_split(CuTest *tc)
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
 	CuAssertSizeTEquals(tc, len, strview_len(&sview));
-	iter = strview_split(&sview, sep, sep_len);
+	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);

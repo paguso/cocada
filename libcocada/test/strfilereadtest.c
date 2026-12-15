@@ -58,7 +58,9 @@ static void test_teardown()
 void test_getc(CuTest *tc)
 {
 	test_setup();
-	strfilereader *sfr = strfilereader_new_from_path(filename);
+	strfilereader_new_from_path_res res = strfilereader_new_from_path(filename);
+	CuAssertTrue(tc, res.ok);
+	strfilereader *sfr = res.val.ok;
 	int c;
 	strread *reader = strfilereader_as_strread(sfr);
 	size_t i = 0;

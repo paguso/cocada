@@ -59,18 +59,14 @@ struct _fastq {
 
 fastq_open_res fastq_open(const char *filename)
 {
-	fastq_open_res result = {.ok = true};
-	fastq *f = NEW(fastq);
-	f->freader = strfilereader_new_from_path(filename);
-	if (!f->freader) {
-		result.ok = false;
-		if (errno) {
-			result.val.err = (code_msg_err) {
-				.code = errno, .msg = strerror(errno)
-			};
-		}
-		goto ERROR;
+	strfilereader_new_from_path_res fr = strfilereader_new_from_path(filename);
+	if (!fr.ok) {
+		return (fastq_open_res) {
+			.ok = false, .val.err = fr.val.err
+		};
 	}
+	fastq *f = NEW(fastq);
+	f->freader = fr.val.ok;
 	f->path = cstr_clone(filename);
 	f->linebuf = strbuf_new();
 	f->seqbuf = strbuf_new();
@@ -79,14 +75,9 @@ fastq_open_res fastq_open(const char *filename)
 	f->rec = (fastq_rec) {
 		.id=NULL, .descr=NULL, .seq=NULL, .qlty=NULL, .seq_len = 0, .hdr_off=0, .seq_off=0, .qlty_off=0
 	};
-	goto SUCCESS;
-ERROR:
-	FREE(f);
-	f = NULL;
-SUCCESS:
-	result.ok = true;
-	result.val.ok = f;
-	return result;
+	return (fastq_open_res) {
+		.ok = true, .val.ok = f
+	};
 }
 
 
@@ -147,11 +138,10 @@ fastq_next_res fastq_next(fastq *self)
 	strbuf_clear(self->linebuf);
 	self->off += strread_read_strbuf(reader, self->linebuf);
 	//self->cur_line++;
-	WARN_ASSERT(strbuf_get(self->linebuf, 0) == '@',
-	            "Expected '@' at offset %ld of %s.\n", self->off, self->path);
 	if (strbuf_len(self->linebuf) == 0 || strbuf_get(self->linebuf, 0) != '@') {
+		DEBUG("Expected '@' at offset %zu of %s.\n", self->rec.hdr_off, self->path);
 		return (fastq_next_res) {
-			.ok = false, .val.err = {.code = FASTQ_MISSING_HDR, .off = self->off }
+			.ok = false, .val.err = {.code = FASTQ_MISSING_HDR, .off = self->rec.hdr_off }
 		};
 	}
 	strbuf_clip(self->linebuf, 1, strbuf_len(self->linebuf));
@@ -160,9 +150,8 @@ fastq_next_res fastq_next(fastq *self)
 	size_t id_len = strview_find(&line_sv, " ", 1);
 	strview id_sv = strview_substr(&line_sv, 0, id_len);
 	self->rec.id = cstr_ensure_capacity(self->rec.id, id_len);
-	WARN_ASSERT(id_len > 0,
-	            "Empty sequence identifier at offset %zu of %s.\n", self->off, self->path);
 	if (id_len == 0) {
+		DEBUG("Empty sequence identifier at offset %zu of %s.\n", self->off, self->path);
 		return (fastq_next_res) {
 			.ok = false, .val.err = {.code = FASTQ_EMPTY_ID, .off = self->off }
 		};
@@ -185,18 +174,16 @@ fastq_next_res fastq_next(fastq *self)
 			strbuf_cat(self->seqbuf, self->linebuf);
 		}
 	}
-	WARN_ASSERT(strbuf_len(self->seqbuf) > 0,
-	            "Empty sequence at offset %ld of %s.\n", self->rec.seq_off, self->path);
 	if (strbuf_len(self->seqbuf) == 0) {
+		DEBUG("Empty sequence at offset %zu of %s.\n", self->rec.seq_off, self->path);
 		return (fastq_next_res) {
-			.ok = false, .val.err = {.code = FASTQ_EMPTY_SEQ, .off = self->off}
+			.ok = false, .val.err = {.code = FASTQ_EMPTY_SEQ, .off = self->rec.seq_off}
 		};
 	}
 	self->rec.seq_len = strbuf_len(self->seqbuf);
 	self->rec.seq  = cstr_reassign(self->rec.seq, strbuf_as_str(self->seqbuf));
-	WARN_ASSERT(strbuf_get(self->linebuf, 0) == '+',
-	            "Expected '+' at offset %zu of %s.\n", self->off, self->path);
 	if (strbuf_get(self->linebuf, 0) != '+') {
+		DEBUG("Expected '+' at offset %zu of %s.\n", self->off, self->path);
 		return (fastq_next_res) {
 			.ok = false, .val.err = {.code = FASTQ_MISSING_SEP, .off = self->off}
 		};
@@ -214,8 +201,8 @@ fastq_next_res fastq_next(fastq *self)
 		strbuf_trim(self->linebuf);
 		strbuf_cat(self->seqbuf, self->linebuf);
 	}
-	WARN_ASSERT(strbuf_len(self->seqbuf) == self->rec.seq_len, "Wrong quality sequence length. Expected %zu != Actual %zu\n", self->rec.seq_len, strbuf_len(self->seqbuf));
 	if (strbuf_len(self->seqbuf) != self->rec.seq_len) {
+		DEBUG("Wrong quality sequence length. Expected %zu != Actual %zu\n", self->rec.seq_len, strbuf_len(self->seqbuf));
 		return (fastq_next_res) {
 			.ok = false, .val.err = {.code = FASTQ_WRONG_QLTY_LEN, .off = self->off}
 		};

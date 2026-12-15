@@ -42,10 +42,15 @@ typedef struct _bitvec bitvec;
 
 
 /**
+ * @returns sizeof(bitvec)
+ */
+size_t bitvec_sizeof();
+
+
+/**
  * @brief Constructor
  */
 bitvec *bitvec_new();
-
 
 /**
  * @brief Creates a new empty (length = 0) bitvector with a given @p capacity.
@@ -96,6 +101,11 @@ bitvec *bitvec_clone(const bitvec *src);
  */
 bitvec *bitvec_cropped_clone(const bitvec *src, size_t nbits);
 
+
+/**
+ * @brief Clears the bitvector
+ */
+void bitvec_clear(bitvec *bv);
 
 
 /**
@@ -181,7 +191,6 @@ void bitvec_push_n (bitvec *bv, size_t n, bool bit);
  * @param src The source bitvector
  */
 void bitvec_cat (bitvec *bv, const bitvec *src);
-
 
 
 /**

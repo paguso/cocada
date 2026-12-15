@@ -66,6 +66,12 @@ struct _bitvec {
 };
 
 
+size_t bitvec_sizeof()
+{
+	return sizeof(bitvec);
+}
+
+
 size_t bitvec_memsize(bitvec *bv)
 {
 	return sizeof(struct _bitvec) + NBYTES(bv->cap);
@@ -139,6 +145,11 @@ bitvec *bitvec_cropped_clone(const bitvec *src, size_t nbits)
 }
 
 
+void bitvec_clear(bitvec *bv)
+{
+	bv->len = 0;
+}
+
 void bitvec_fit(bitvec *bv)
 {
 	size_t byte_cap = MAX(MIN_CAP / BYTESIZE, NBYTES(bv->len));
@@ -191,7 +202,7 @@ static inline size_t _bitvec_count1(const bitvec *bv, size_t from, size_t to)
 	//count bits from first byte
 	size_t ret = 0;
 	ret += byte_bitcount1(bv->bits[byte_pos] & LSBMASK(BYTESIZE -
-	                      (from % BYTESIZE)));
+	    (from % BYTESIZE)));
 	byte_pos++;
 
 	while (byte_pos + ULLONG_BYTES < last_byte) {
@@ -405,8 +416,7 @@ void bitvec_push_n(bitvec *bv, size_t nbits, bool bit)
 		*(last_byte) |= ~(BYTE_MAX >> nleft);
 		bv->len += nbits;
 		//bv->count1 += nbits;
-	}
-	else
+	} else
 		bv->len += nbits;
 
 }

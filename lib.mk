@@ -193,10 +193,10 @@ endef
 # Debug extra compiler flags
 
 debug_cflags = -Wall -g3 
-debug_cflags += -DDEBUG_LVL=3 
+debug_cflags += -DDEBUG_LVL=2 
 debug_cflags += -DMEM_DEBUG   
 debug_cflags += -DXCHAR_BYTES=4
-debug_cflags += -fsanitize=address 
+#debug_cflags += -fsanitize=address 
 
 ifdef print_mem
 debug_cflags += -DMEM_DEBUG_PRINT_ALL
@@ -250,7 +250,7 @@ debug: debug_lib_build debug_test_build
 # Test extra compiler flags
 
 test_cflags = -O3 
-test_cflags += -DDEBUG_LVL=1
+test_cflags += -DDEBUG_LVL=0
 test_cflags += -DXCHAR_BYTES=4
 
 #$(test_build_dir):
@@ -304,7 +304,7 @@ test: test_build
 # static lib build extra compiler flags
 
 static_cflags =  -O3
-static_cflags += -DDEBUG_LVL=1 
+static_cflags += -DDEBUG_LVL=0 
 static_cflags += -DXCHAR_BYTES=4
 
 
@@ -365,7 +365,7 @@ staticlib_uninstall: $(staticlib_uninstall_deps)
 # static lib build extra compiler flags
 
 shared_cflags =  -O3
-shared_cflags += -DDEBUG_LVL=1 
+shared_cflags += -DDEBUG_LVL=0 
 shared_cflags += -DXCHAR_BYTES=4
 shared_cflags += -fpic
 

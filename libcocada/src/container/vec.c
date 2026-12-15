@@ -196,13 +196,13 @@ const void *vec_get(const vec *v, size_t pos)
 
 const void *vec_first(const vec *v)
 {
-	return (v->len) ? vec_get(v, 0) : NULL;
+	return vec_get(v, 0);
 }
 
 
 const void *vec_last(const vec *v)
 {
-	return (v->len) ? vec_get(v, v->len - 1) : NULL;
+	return vec_get(v, v->len - 1);
 }
 
 
@@ -214,13 +214,13 @@ void *vec_get_mut(const vec *v, size_t pos)
 
 void *vec_first_mut(const vec *v)
 {
-	return (v->len) ? vec_get_mut(v, 0) : NULL;
+	return  vec_get_mut(v, 0);
 }
 
 
 void *vec_last_mut(const vec *v)
 {
-	return (v->len) ? vec_get_mut(v, v->len - 1) : NULL;
+	return vec_get_mut(v, v->len - 1);
 }
 
 

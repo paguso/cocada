@@ -328,8 +328,9 @@ static strview _strview_split_next(strview_iter *it)
 static strview_iter_vt _strview_split_vt = {_strview_split_has_next, _strview_split_next};
 
 
-strview_iter *strview_split(const strview *self, const char *sep, size_t sep_len)
+strview_iter *strview_split(const strview *self, const char *sep)
 {
+	size_t sep_len = strlen(sep);
 	ERROR_ASSERT(sep_len > 0, "strview split separator must be non-empty.");
 	strview_iter *ret = NEW(strview_iter);
 	ret->type = SPLITTER;

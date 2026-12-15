@@ -57,18 +57,14 @@ struct _fasta {
 
 fasta_open_res fasta_open(const char *filename)
 {
-	fasta_open_res result = {.ok = true};
-	fasta *f = NEW(fasta);
-	f->freader = strfilereader_new_from_path(filename);
-	if (!f->freader) {
-		result.ok = false;
-		if (errno) {
-			result.val.err = (code_msg_err) {
-				.code = errno, .msg = strerror(errno)
-			};
-		}
-		goto ERROR;
+	strfilereader_new_from_path_res fr = strfilereader_new_from_path(filename);
+	if (!fr.ok) {
+		return (fasta_open_res) {
+			.ok = false, .val.err = fr.val.err
+		};
 	}
+	fasta *f = NEW(fasta);
+	f->freader = fr.val.ok;
 	f->path = cstr_clone(filename);
 	f->linebuf = strbuf_new();
 	f->seqbuf = strbuf_new();
@@ -77,14 +73,9 @@ fasta_open_res fasta_open(const char *filename)
 	f->rec = (fasta_rec) {
 		.id=NULL, .descr=NULL, .seq=NULL, .seq_len = 0, .hdr_off=0, .seq_off=0
 	};
-	goto SUCCESS;
-ERROR:
-	FREE(f);
-	f = NULL;
-SUCCESS:
-	result.ok = true;
-	result.val.ok = f;
-	return result;
+	return (fasta_open_res) {
+		.ok = true, .val.ok = f
+	};
 }
 
 
@@ -141,14 +132,11 @@ fasta_next_res fasta_next(fasta *self)
 	strread *reader = strfilereader_as_strread(self->freader);
 
 	// load description
-	//self->cur_rec.line = self->cur_line;
 	self->rec.hdr_off = self->off;
 	strbuf_clear(self->linebuf);
 	self->off += strread_read_strbuf(reader, self->linebuf);
-	//self->cur_line++;
-	WARN_ASSERT(strbuf_get(self->linebuf, 0) == '>',
-	            "Expected header start '>' at offset  %zu of %s.\n", self->off, self->path);
 	if (strbuf_len(self->linebuf) == 0 || strbuf_get(self->linebuf, 0) != '>') {
+		DEBUG("Expected header start '>' at offset  %zu of %s.\n", self->rec.hdr_off, self->path);
 		return (fasta_next_res) {
 			.ok = false, .val.err = {.code = FASTA_MISSING_HDR, .off = self->rec.hdr_off }
 		};
@@ -159,9 +147,8 @@ fasta_next_res fasta_next(fasta *self)
 	size_t id_len = strview_find(&line_sv, " ", 1);
 	strview id_sv = strview_substr(&line_sv, 0, id_len);
 	self->rec.id = cstr_ensure_capacity(self->rec.id, id_len);
-	WARN_ASSERT(id_len > 0,
-	            "Empty sequence identifier at offset %ld of %s.\n", self->off, self->path);
 	if (id_len == 0) {
+		DEBUG("Empty sequence identifier at offset %zu of %s.\n", self->off, self->path);
 		return (fasta_next_res) {
 			.ok = false, .val.err = {.code = FASTA_EMPTY_ID, .off = self->off }
 		};
@@ -182,11 +169,10 @@ fasta_next_res fasta_next(fasta *self)
 		strbuf_trim(self->linebuf);
 		strbuf_cat(self->seqbuf, self->linebuf);
 	}
-	WARN_ASSERT(strbuf_len(self->seqbuf) > 0,
-	            "Empty sequence at offset %ld of %s.\n", self->off, self->path);
 	if (strbuf_len(self->seqbuf) == 0) {
+		DEBUG("Empty sequence at offset %zu of %s.\n", self->rec.seq_off, self->path);
 		return (fasta_next_res) {
-			.ok = false, .val.err = {.code = FASTA_EMPTY_SEQ, .off = self->off }
+			.ok = false, .val.err = {.code = FASTA_EMPTY_SEQ, .off = self->rec.seq_off }
 		};
 	}
 	self->rec.seq_len = strbuf_len(self->seqbuf);

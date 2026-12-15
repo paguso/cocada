@@ -32,51 +32,93 @@
  * The type encapsulates possible results of such operations,
  * the successful result and the error result.
  *
- * There are three kinds or results:
+ * There are three kinds of results:
  * 1. OK-Result
  * 2. Error-Result
- * 2. OK-Error-Result
+ * 3. OK-Error-Result
  *
  * An *OK-Result* encapsulates a boolean indicating if the operation was
  * successful and a result value of a given type `T` if the operation succeeds.
  *
  * ```C
- * T_result res = do_something(...);
+ * do_something_res res = do_something(...);
  * if (res.ok) {
- * 		T val = res.val;
- * 		consume res.val ...
+ * 		T val = res.val_ok;
+ * 		consume res.val_ok ...
  * } else {
  * 		handle failure...
  * }
  * ```
  *
  * An *Error-Result* encapsulates a boolean indicating if the operation was
- * successful and a result value of a given type `T` if the operation fails.
+ * successful and a result value of a given type `E` if the operation fails.
  *
  * ```C
- * T_result res = do_something(...);
- * if (res.ok) {
- * 		T val = res.err_val;
- * 		consume res.err_val ...
+ * do_something_res res = do_something(...);
+ * if (!res.ok) {
+ * 		E val = res.val_err;
+ * 		consume res.val_err ...
  * } else {
- * 		handle failure...
+ * 		successful operation ...
  * }
  * ```
  *
  * An *OK-Error-Result* encapsulates a boolean indicating if the operation was
- * successful and one of two result values for when the operation succees of fails.
+ * successful and one of two result values for when the operation succeeds or fails.
  *
  * ```C
- * T_E_result res = do_something(...);
+ * do_something_res res = do_something(...);
  * if (res.ok) {
  * 		T ok_val = res.val.ok;
  * 		consume res.val.ok ...
  * } else {
- * 		E err_val = res.value.err;
+ * 		E err_val = res.val.err;
  * 		consume res.val.err ...
  * 		handle failure...
  * }
  * ```
+ *
+ * When to use a Result type
+ * -------------------------
+ *
+ * Result types are one of four ways in which COCADA functions deal
+ * with failures. Which one applies depends on *who is at fault*:
+ *
+ * 1. **Contract violations** -- the caller broke a documented
+ *    precondition (e.g. out-of-bounds index, `pop` on an empty
+ *    container, `NULL` argument). These are bugs in the calling
+ *    code. They are **not checked** at runtime, for performance.
+ *    The precondition is documented, and may be enforced with the
+ *    standard `assert`, which is removed in builds with `NDEBUG`.
+ *
+ * 2. **Legitimate edge cases** -- the input is valid, but the answer
+ *    is "nothing" (e.g. search with no match). The function returns
+ *    a documented **sentinel value** (`NULL`, the length, `-1`,
+ *    `false`, ...). This is a normal outcome, not an error.
+ *
+ * 3. **External failures** -- something the caller could not have
+ *    prevented went wrong (e.g. a file cannot be opened, malformed
+ *    input, invalid command line arguments). The function returns a
+ *    **Result type** carrying the error information. This mostly
+ *    concerns IO, parsing and application code. Pure data structures
+ *    should rarely need it.
+ *
+ * 4. **Unrecoverable conditions** -- e.g. memory exhaustion or a broken
+ *    internal invariant. The program halts with one of the `ERROR`
+ *    macros from errlog.h, which are always active regardless of the
+ *    debug level.
+ *
+ * A rule of thumb to tell (1) from (3): if the caller can cheaply
+ * verify the condition *before* the call, it is a contract (1);
+ * otherwise it should be reported as a Result (3).
+ *
+ * A function that returns an error Result should not also report the
+ * error with `WARN`. The Result is the reporting channel. A `DEBUG`
+ * message just before returning is fine, since it is only emitted in
+ * debug builds. Such messages should report the same information
+ * (e.g. the same file offset) as the returned error.
+ *
+ * @see errlog.h
  */
 
 
@@ -135,7 +177,9 @@
  * Example:
  *
  * ```C
- * #include <error.h>
+ * #include <errno.h>
+ * #include <string.h>
+ * #include "errlog.h"
  *
  * DECL_RESULT_OK_ERR(do_something, rawptr, code_msg_err)
  *
@@ -143,12 +187,12 @@
  * {
  *	do_something_res result = {.ok = true};
  *	FILE *f = fopen(path, "r");
- *	if (errno) {
- *		fprintf(stderr, "Error opening file '%s'.\n", path);
+ *	if (!f) {
  *		result.ok = false;
  *		result.val.err = (code_msg_err) {
  *			.code = errno, .msg = strerror(errno)
  *		};
+ *		DEBUG( "Error opening file '%s'.\n", path);
  *		return result;
  *	}
  *	// go on to do something with file

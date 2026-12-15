@@ -42,6 +42,7 @@
 
 #include <stdio.h>
 
+#include "result.h"
 #include "trait.h"
 #include "strread.h"
 #include "strbuf.h"
@@ -56,6 +57,7 @@ typedef struct _strfilereader strfilereader;
 DECL_TRAIT(strfilereader, strread)
 
 
+
 /**
  * @brief Creates a new reader attached to an already open character input stream.
  * The reader assumes no ownership of the stream, which must be closed separately.
@@ -65,12 +67,16 @@ DECL_TRAIT(strfilereader, strread)
 strfilereader *strfilereader_new(FILE *stream);
 
 
+DECL_RESULT_OK_ERR(strfilereader_new_from_path, strfilereader*, code_msg_err)
+
 /**
  * @brief Creates a new reader attached to a character input stream from its @p path.
  * A new input stream is created and opened for reading.
- * @return NULL if the FILE at specified @p path cannot be open in "r" mode.
+ * @return A result containing the open reader on success, or an code_msg_err if
+ * @p path cannot be open in "r" mode.
+ * @see result.h
  */
-strfilereader *strfilereader_new_from_path(const char *path);
+strfilereader_new_from_path_res strfilereader_new_from_path(const char *path);
 
 
 /**

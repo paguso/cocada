@@ -352,13 +352,12 @@ strview strview_iter_next(strview_iter *self);
  *
  * @param self The string view to be split
  * @param sep The separator string
- * @param sep_len The length of the separator
  *
  * @returns An iterator over the split tokens
  *
  * @warning The separator must be a non-empty string.
  */
-strview_iter *strview_split(const strview *self, const char *sep, size_t sep_len);
+strview_iter *strview_split(const strview *self, const char *sep);
 
 
 #endif

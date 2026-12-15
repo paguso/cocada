@@ -51,7 +51,7 @@ INCLUDE_CFLAGS = $(addprefix -I, $(cocada_hdr_dirs) $(hdr_dirs) $(test_hdr_dirs)
 DEP_CFLAGS = -MMD -MP
 
 debug_cflags = -Wall -g
-debug_cflags += -DDEBUG_LVL=3 
+debug_cflags += -DDEBUG_LVL=2 
 debug_cflags += -DXCHAR_BYTES=4
 debug_cflags += -fpic
 
@@ -73,7 +73,7 @@ build_debug: $(debug_build_dir) $(debug_objs)
 #
 
 test_cflags = -Wall -g
-test_cflags += -DDEBUG_LVL=3
+test_cflags += -DDEBUG_LVL=2
 test_cflags += -DMEM_DEBUG
 test_cflags += -DXCHAR_BYTES=4
 
@@ -95,7 +95,7 @@ test: $(test_objs)
 #
 
 release_cflags = -Wall -g
-release_cflags += -DDEBUG_LVL=1
+release_cflags += -DDEBUG_LVL=0
 release_cflags += -DXCHAR_BYTES=4
 release_cflags += -O3
 

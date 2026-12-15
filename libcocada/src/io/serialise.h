@@ -277,7 +277,7 @@
  * However, by default COCADA writes the object sizes and checks whether
  * they are compatible during deserialisation and issues a **warning**
  * if they are not. Notice that this requires the application to
- * have been compiled with `DEBUG_LVL >= 2` (see errlog.h).
+ * have been compiled with `DEBUG_LVL >= 1` (see errlog.h).
  *
  * Other noteworthy limitations are the following.
  *
