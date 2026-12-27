@@ -4,7 +4,7 @@
  * Copyright (C) 2016  Paulo G S Fonseca
  *
  * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
+ * it under the terms of the GNU General Public Licdense as published by
  * the Free Software Foundation; either version 3 of the License, or
  * (at your option) any later version.
  *
@@ -221,6 +221,19 @@ bool cstr_equals_ignore_case(const char *left, const char *right);
  * ```
  */
 char *cstr_join(const char *sep, size_t n, ...);
+
+/**
+ * @brief C string comparison function to be used on (char *) keys.
+ * @param left a void pointer to a (char *) value
+ * @param right a void pointer to a (char *) value
+ * @return -1 if the C-string pointed to by @p left is lexicographically
+ * smaller than the C-string pointed to by @p right; +1 if the C-string
+ * pointed to by @p left is lexicographically greater than
+ * than the C-string pointed to by @p right; or 0 if they are equal
+ * @see order.h
+ * @see cmp_func
+ */
+int cstr_cmp(const void *left, const void *right);
 
 
 #define FOREACH_IN_SUBSTR(CHR, STR, FROM, TO) \

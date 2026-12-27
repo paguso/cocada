@@ -260,3 +260,10 @@ char *cstr_join(const char *sep, size_t n, ...)
 	ret[len] = '\0';
 	return ret;
 }
+
+
+int cstr_cmp(const void *left, const void *right)
+{
+	return strcmp((char *)(*((char **)left)), (char *)(*(char **)right));
+}
+

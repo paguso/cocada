@@ -66,8 +66,7 @@ uint64_t mod_sum(uint64_t a, uint64_t b, uint64_t m)
 	b %= m;
 	if ( a <= UINT64_MAX - b) {
 		return (a + b) % m;
-	}
-	else {
+	} else {
 		return b - ( m - a);
 	}
 
@@ -172,6 +171,36 @@ uint64_t prime_succ(uint64_t n)
 		pm = !pm;
 	}
 	return ret;
+}
+
+
+#define INVALID_TOLERANCE(tol) !(tol == 0.0 || (tol >= 4 * DBL_EPSILON && isfinite(tol)))
+
+
+bool are_close(double a, double b, double abs_tol, double rel_tol)
+{
+	if (INVALID_TOLERANCE(abs_tol) || INVALID_TOLERANCE(rel_tol))
+		return false;
+
+	// The following is needed to catch infinities of the same sign since their
+	// difference is NAN. And rarely, finite inputs may also be equal.
+	if (a == b)
+		return true;
+
+	// Since an infinity would have an infinite relative tolerance,
+	// any finite number would be considered relatively close to an infinity.
+	// Further we need to catch infinities of opposite signs whose
+	// difference is infinite and would compare equal to their relative
+	// tolerance. The following is needed for both those cases:
+	if (isinf(a) || isinf(b))
+		return false;
+
+	// The below is effectively the same as:
+	// abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))
+	double diff = fabs(a - b);
+	return diff <= abs_tol ||
+	       diff <= fabs(rel_tol * a) ||
+	       diff <= fabs(rel_tol * b);
 }
 
 

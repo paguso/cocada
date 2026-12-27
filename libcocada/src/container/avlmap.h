@@ -54,7 +54,7 @@ avlmap *avlmap_new(size_t keysize, size_t valsize, cmp_func keycmp);
 /**
  * @brief Finaliser.
  * If the given finaliser @p fnr has one child, it is assumed to be the
- * finaliser for the keys. If it has two childre, the second is assumed
+ * finaliser for the keys. If it has two children, the second is assumed
  * to be the finaliser for the values.
  */
 void avlmap_finalise(void *ptr, const finaliser *fnr);

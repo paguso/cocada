@@ -58,6 +58,8 @@ CuSuite *strfileread_get_test_suite();
 CuSuite *vec_get_test_suite();
 CuSuite *vebset_get_test_suite();
 
+CuSuite *ctest_get_test_suite();
+
 CuSuite* create_test_suite()
 {
 	CuSuite *suite = CuSuiteNew("all");
@@ -86,6 +88,8 @@ CuSuite* create_test_suite()
 	CuSuiteAddSuite(suite, strfileread_get_test_suite());
 	CuSuiteAddSuite(suite, vebset_get_test_suite());
 	CuSuiteAddSuite(suite, vec_get_test_suite());
+
+	CuSuiteAddSuite(suite, ctest_get_test_suite());
 	return suite;
 }
 

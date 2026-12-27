@@ -19,9 +19,10 @@
  *
  */
 
+#include <float.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <math.h>
 
 #include "coretype.h"
 
@@ -158,6 +159,20 @@ bool is_prime_mr(uint64_t n);
  * @brief Returns the prime sucessor of @p n, i.e. the smallest prime >= @p n.
  */
 uint64_t prime_succ(uint64_t n);
+
+
+/**
+ * @brief Tests whether two floating-point values are close.
+ * @param a the first floating-point
+ * @param b the second floating-point
+ * @param abs_tol the absolute tolerance
+ * @param rel_tol the relative tolerance
+ * @return  true if `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))` or false otherwise
+ */
+bool are_close(double a, double b, double abs_tol, double rel_tol);
+
+
+#define ARE_CLOSE(A, B) are_close((double)(A), (double)(B), 0, 1e-09)
 
 
 /**
