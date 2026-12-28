@@ -36,18 +36,16 @@ size_t part(byte_t *arr, size_t typesize, cmp_func cmp, size_t l, size_t r)
 {
 	byte_t *left = arr + (l * typesize);
 	byte_t *right = arr + ((r - 1) * typesize);
-	byte_t *swp = (byte_t *)malloc(sizeof(typesize));
+	byte_t *swp = (byte_t *)malloc(typesize);
 
 	byte_t *p = left;
 	if (r >= l + 3) {
 		byte_t *mid = arr + (typesize * ((l + r) / 2));
 		if ((cmp(left, mid) > 0) ^ (cmp(left, right) > 0)) {
 			p = left;
-		}
-		else if ((cmp(mid, left) < 0) ^ (cmp(mid, right) < 0)) {
+		} else if ((cmp(mid, left) < 0) ^ (cmp(mid, right) < 0)) {
 			p = mid;
-		}
-		else {
+		} else {
 			p = right;
 		}
 	}
@@ -101,12 +99,10 @@ size_t idx_part(size_t *idx, byte_t *arr, size_t arr_tsz, cmp_func cmp,
 		if ((cmp(ELT(arr, idx[l], arr_tsz), ELT(arr, idx[m], arr_tsz)) > 0) ^
 		        (cmp(ELT(arr, idx[l], arr_tsz), ELT(arr, idx[r - 1], arr_tsz)) > 0)) {
 			p = l;
-		}
-		else if ((cmp(ELT(arr, idx[m], arr_tsz), ELT(arr, idx[l], arr_tsz)) < 0) ^
-		         (cmp(ELT(arr, idx[m], arr_tsz), ELT(arr, idx[r - 1], arr_tsz)) < 0)) {
+		} else if ((cmp(ELT(arr, idx[m], arr_tsz), ELT(arr, idx[l], arr_tsz)) < 0) ^
+		           (cmp(ELT(arr, idx[m], arr_tsz), ELT(arr, idx[r - 1], arr_tsz)) < 0)) {
 			p = m;
-		}
-		else {
+		} else {
 			p = r - 1;
 		}
 	}
@@ -154,11 +150,9 @@ size_t succ(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 {
 	if (cmp(ELT(sorted_arr, n - 1, typesize), val) < 0) {
 		return n;
-	}
-	else if (cmp(ELT(sorted_arr, 0, typesize), val) >= 0) {
+	} else if (cmp(ELT(sorted_arr, 0, typesize), val) >= 0) {
 		return 0;
-	}
-	else {
+	} else {
 		size_t l = 0;
 		size_t r = n - 1;
 		size_t m;
@@ -166,8 +160,7 @@ size_t succ(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 			m = (l + r) / 2;
 			if (cmp(ELT(sorted_arr, m, typesize), val) >= 0) {
 				r = m;
-			}
-			else {
+			} else {
 				l = m;
 			}
 		}
@@ -180,11 +173,9 @@ size_t strict_succ(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 {
 	if (cmp(ELT(sorted_arr, n - 1, typesize), val) <= 0) {
 		return n;
-	}
-	else if (cmp(ELT(sorted_arr, 0, typesize), val) > 0) {
+	} else if (cmp(ELT(sorted_arr, 0, typesize), val) > 0) {
 		return 0;
-	}
-	else {
+	} else {
 		size_t l = 0;
 		size_t r = n - 1;
 		size_t m;
@@ -192,8 +183,7 @@ size_t strict_succ(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 			m = (l + r) / 2;
 			if (cmp(ELT(sorted_arr, m, typesize), val) > 0) {
 				r = m;
-			}
-			else {
+			} else {
 				l = m;
 			}
 		}
@@ -207,11 +197,9 @@ size_t pred(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 {
 	if (cmp(ELT(sorted_arr, n - 1, typesize), val) <= 0) {
 		return n - 1;
-	}
-	else if (cmp(ELT(sorted_arr, 0, typesize), val) > 0) {
+	} else if (cmp(ELT(sorted_arr, 0, typesize), val) > 0) {
 		return n;
-	}
-	else {
+	} else {
 		size_t l = 0;
 		size_t r = n - 1;
 		size_t m;
@@ -219,8 +207,7 @@ size_t pred(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 			m = (l + r) / 2;
 			if (cmp(ELT(sorted_arr, m, typesize), val) > 0) {
 				r = m;
-			}
-			else {
+			} else {
 				l = m;
 			}
 		}
@@ -234,11 +221,9 @@ size_t strict_pred(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 {
 	if (cmp(ELT(sorted_arr, n - 1, typesize), val) < 0) {
 		return n - 1;
-	}
-	else if (cmp(ELT(sorted_arr, 0, typesize), val) >= 0) {
+	} else if (cmp(ELT(sorted_arr, 0, typesize), val) >= 0) {
 		return n;
-	}
-	else {
+	} else {
 		size_t l = 0;
 		size_t r = n - 1;
 		size_t m;
@@ -246,8 +231,7 @@ size_t strict_pred(void *sorted_arr, size_t n, size_t typesize, cmp_func cmp,
 			m = (l + r) / 2;
 			if (cmp(ELT(sorted_arr, m, typesize), val) >= 0) {
 				r = m;
-			}
-			else {
+			} else {
 				l = m;
 			}
 		}

@@ -20,43 +20,44 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
 
-CuSuite *cli_get_test_suite();
-CuSuite *semver_get_test_suite();
+ctsuite *cli_get_test_suite();
+ctsuite *semver_get_test_suite();
 
 
-CuSuite* create_test_suite()
+ctsuite *create_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("all");
-	CuSuiteAddSuite(suite, cli_get_test_suite());
-	CuSuiteAddSuite(suite, semver_get_test_suite());
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, cli_get_test_suite());
+	ctsuite_add_child_suite(suite, semver_get_test_suite());
 	return suite;
 }
 
 
 int main(int argc, char **argv)
 {
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
+	ctsuite *root = create_test_suite();
+	int nfail = 0;
 	if (argc > 1 && !strcmp(argv[1], "-l")) {
 		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
+		ctsuite_fprint(root, stdout);
+	} else if (argc == 1) {
+		nfail = ctsuite_run_all(root);
 	} else {
+		// select suites and/or individual tests by name
+		vec *names = vec_new(sizeof(char *));
 		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
+			vec_push_rawptr(names, argv[i]);
 		}
+		nfail = ctsuite_run(root, names);
+		DESTROY_FLAT(names, vec);
 	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
+	DESTROY_FLAT(root, ctsuite);
+	return (nfail == 0) ? 0 : 1;
 }

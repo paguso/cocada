@@ -19,19 +19,20 @@
  *
  */
 
+#include <float.h>
 #include <inttypes.h>
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "errlog.h"
 #include "mathutil.h"
 
 
 
-void test_is_prime_mr(CuTest *tc)
+void test_is_prime_mr(ctest *test)
 {
 	//bool a = is_prime_mr(18023405708736723011);
 	//bool b = is_prime_naive(18023405708736723011);
@@ -43,7 +44,7 @@ void test_is_prime_mr(CuTest *tc)
 			//DEBUG("%zu is %s prime\n", val, ispr ? "" : "NOT");
 			if (ispr != is_prime_naive(val)) {
 				ispr = is_prime_mr(val);
-				CuAssert(tc, "primality test failed", ispr == is_prime_naive(val));
+				CTASSERT_MSG(test, ispr == is_prime_naive(val), "primality test failed");
 			}
 			val++;
 		}
@@ -52,32 +53,50 @@ void test_is_prime_mr(CuTest *tc)
 }
 
 
-void test_prime_succ(CuTest *tc)
+void test_prime_succ(ctest *test)
 {
 	for (uint64_t n = 0; n < 100000; n++) {
 		uint64_t psucc = prime_succ(n);
 		//DEBUG("The prime successor of %"PRIu64" is %"PRIu64"\n", n, psucc);
 		for (uint64_t s = n + 1; s < psucc; s++) {
-			CuAssert(tc, "Prime successor not minimal", !is_prime_mr(s));
+			CTASSERT_MSG(test, !is_prime_mr(s), "Prime successor not minimal");
 		}
-		CuAssert(tc, "Prime successor is NOT a prime", is_prime_mr(psucc));
+		CTASSERT_MSG(test, is_prime_mr(psucc), "Prime successor is NOT a prime");
 	}
 }
 
-void test_are_close(CuTest *tc)
+void test_are_close(ctest *test)
 {
 
-	CuAssert(tc, "", are_close(1.23456, 1.23457, 0, 1e-3));
-	CuAssert(tc, "", are_close(0.8-0.7, 0.1, 0, 1e-9));
-	CuAssert(tc, "", !are_close(0.8-0.7, 0.2, 0, 1e-9));
+	CTASSERT_MSG(test, are_close(1.23456, 1.23457, 0, 1e-3), "");
+	CTASSERT_MSG(test, are_close(0.8-0.7, 0.1, 0, 1e-9), "");
+	CTASSERT_MSG(test, !are_close(0.8-0.7, 0.2, 0, 1e-9), "");
 }
 
 
-CuSuite *mathutil_get_test_suite()
+void test_are_close_float(ctest *test)
 {
-	CuSuite *suite = CuSuiteNew("mathutil");
-	//SUITE_ADD_TEST(suite, test_is_prime_mr);
-	SUITE_ADD_TEST(suite, test_prime_succ);
-	SUITE_ADD_TEST(suite, test_are_close);
+	float a = 0.1f, b = 0.8f - 0.7f;
+	CTASSERT(test, ARE_CLOSE_FLOAT(a, b));
+	CTASSERT(test, ARE_CLOSE_FLOAT(1.0f, 1.0f + FLT_EPSILON)); // adjacent floats
+	CTASSERT(test, !ARE_CLOSE_FLOAT(1.0f, 1.00001f));
+	CTASSERT(test, are_close_float(1.0f, 1.2f, 0.25f, 0));
+	CTASSERT(test, !are_close_float(1.0f, 1.3f, 0.25f, 0));
+	// tolerances below 4 * FLT_EPSILON are invalid, even for equal values
+	CTASSERT(test, !are_close_float(1.0f, 1.0f, 0, 1e-10f));
+	CTASSERT(test, are_close_float(1.0f, 1.0f, 0, 0));
+	CTASSERT_EQ_FLOAT(test, a, b);
+	CTASSERT_EQ_FLOAT_TOL(test, 1.0f, 1.2f, 0.25f, 0);
+	CTASSERT_EQ_DOUBLE_TOL(test, 1.0, 1.2, 0.25, 0);
+}
+
+
+ctsuite *mathutil_get_test_suite()
+{
+	ctsuite *suite = ctsuite_new("mathutil");
+	//ctsuite_add_test_from_func(suite, test_is_prime_mr);
+	ctsuite_add_test_from_func(suite, test_prime_succ);
+	ctsuite_add_test_from_func(suite, test_are_close);
+	ctsuite_add_test_from_func(suite, test_are_close_float);
 	return suite;
 }

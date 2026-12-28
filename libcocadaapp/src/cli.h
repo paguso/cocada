@@ -325,7 +325,7 @@ typedef struct _cliparser cliparser;
  * @param min_val_no	The minimum number of option values
  * @param max_val_no	The maximum number of option values.
  * 						Required: @p min_val_no <= @p max_val_no.
- * 						Use ARGNO_UNLIMITED for an unlimited number ofvalues.
+ * 						Use ARGNO_UNLIMITED for an unlimited number of values.
  * @param @move choices		Possible choices if @p type = ARG_CHOICE
  * @param @move defaults		Default values
  *

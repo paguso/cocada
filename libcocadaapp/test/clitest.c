@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "arrays.h"
 #include "cli.h"
@@ -201,7 +201,7 @@ void freeargv(int argc, char **argv)
 }
 
 
-void test_cli_parse(CuTest *tc)
+void test_cli_parse(ctest *test)
 {
 	test_setup();
 
@@ -211,17 +211,17 @@ void test_cli_parse(CuTest *tc)
 	char **argv = make_argv(call, &argc);
 
 	cliparse_res result = cliparser_parse(cmd, argc, argv, false);
-	CuAssert(tc, "CLI Parse error", result.ok);
+	CTASSERT_MSG(test, result.ok, "CLI Parse error");
 
-	CuAssert(tc, "Used option not detected", cliparser_opt_used_from_shortname(cmd, 'd'));
-	CuAssert(tc, "Non-used option detected", !cliparser_opt_used_from_shortname(cmd, 'z'));
+	CTASSERT_MSG(test, cliparser_opt_used_from_shortname(cmd, 'd'), "Used option not detected");
+	CTASSERT_MSG(test, !cliparser_opt_used_from_shortname(cmd, 'z'), "Non-used option detected");
 	// -c is declared and has default values, so its value vector is not empty
-	CuAssert(tc, "Declared, unused option with defaults detected as used",
-	         !cliparser_opt_used_from_shortname(cmd, 'c'));
-	CuAssert(tc, "Used option not detected by long name",
-	         cliparser_opt_used_from_longname(cmd, "ddd"));
-	CuAssert(tc, "Unused option detected by long name",
-	         !cliparser_opt_used_from_longname(cmd, "ccc"));
+	CTASSERT_MSG(test, !cliparser_opt_used_from_shortname(cmd, 'c'),
+	             "Declared, unused option with defaults detected as used");
+	CTASSERT_MSG(test, cliparser_opt_used_from_longname(cmd, "ddd"),
+	             "Used option not detected by long name");
+	CTASSERT_MSG(test, !cliparser_opt_used_from_longname(cmd, "ccc"),
+	             "Unused option detected by long name");
 
 	freeargv(argc, argv);
 
@@ -239,7 +239,7 @@ static int parse_optional_args(char *call, bool with_first)
 		cliparser_add_pos_arg(prog, cliarg_new("first", "first argument", ARG_STR));
 	}
 	cliparser_add_pos_arg(prog, cliarg_new_multi_optional("rest", "other arguments",
-	                      ARG_FILE));
+	        ARG_FILE));
 	int argc;
 	char **argv = make_argv(call, &argc);
 	cliparse_res result = cliparser_parse(prog, argc, argv, false);
@@ -253,23 +253,23 @@ static int parse_optional_args(char *call, bool with_first)
 }
 
 
-void test_cli_optional_args(CuTest *tc)
+void test_cli_optional_args(ctest *test)
 {
 	char none[] = "prog", one[] = "prog x", three[] = "prog x a.c b.c";
 	char none2[] = "prog", two[] = "prog a.c b.c";
-	CuAssertIntEquals(tc, -1, parse_optional_args(none, true)); // <first> missing
-	CuAssertIntEquals(tc, 0, parse_optional_args(one, true));
-	CuAssertIntEquals(tc, 2, parse_optional_args(three, true));
-	CuAssertIntEquals(tc, 0, parse_optional_args(none2, false));
-	CuAssertIntEquals(tc, 2, parse_optional_args(two, false));
+	CTASSERT_EQ_INT(test, -1, parse_optional_args(none, true)); // <first> missing
+	CTASSERT_EQ_INT(test, 0, parse_optional_args(one, true));
+	CTASSERT_EQ_INT(test, 2, parse_optional_args(three, true));
+	CTASSERT_EQ_INT(test, 0, parse_optional_args(none2, false));
+	CTASSERT_EQ_INT(test, 2, parse_optional_args(two, false));
 }
 
 
-CuSuite *cli_get_test_suite()
+ctsuite *cli_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cli");
-	SUITE_ADD_TEST(suite, test_cli_parse);
-	SUITE_ADD_TEST(suite, test_cli_optional_args);
+	ctsuite *suite = ctsuite_new("cli");
+	ctsuite_add_test_from_func(suite, test_cli_parse);
+	ctsuite_add_test_from_func(suite, test_cli_optional_args);
 	return suite;
 }
 

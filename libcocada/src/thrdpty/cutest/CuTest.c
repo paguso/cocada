@@ -9,10 +9,6 @@
  */
 
 
-// CuTest's own memory is not tracked: tests call memdbg_reset(), which
-// would forget the suites and tests allocated before (see memdbg.h)
-#define MEM_DEBUG_OFF
-
 #include <assert.h>
 #include <setjmp.h>
 #include <stdlib.h>
@@ -533,4 +529,3 @@ void CuSuitePrint(CuSuite *testSuite)
 	_CuSuitePrint(testSuite, 0);
 }
 
-#undef MEM_DEBUG_OFF

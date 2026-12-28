@@ -19,13 +19,30 @@
  *
  */
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
+/*
+ * Transitional runner: suites already translated to ctest are run by
+ * ctest, the remaining ones by CuTest. Once every suite is translated,
+ * the CuTest part goes away.
+ */
 
-CuSuite *arrays_get_test_suite();
+// suites translated to ctest
+ctsuite *arrays_get_test_suite();
+ctsuite *cstrutil_get_test_suite();
+ctsuite *mathutil_get_test_suite();
+ctsuite *randutil_get_test_suite();
+ctsuite *range_get_test_suite();
+ctsuite *stack_get_test_suite();
+
+// suites still on CuTest
 CuSuite *avl_get_test_suite();
 CuSuite *avlmap_get_test_suite();
 CuSuite *binheap_get_test_suite();
@@ -33,37 +50,37 @@ CuSuite *bitarray_get_test_suite();
 CuSuite *bitbyte_get_test_suite();
 CuSuite *bitvec_get_test_suite();
 CuSuite *bytearray_get_test_suite();
-CuSuite *cli_get_test_suite();
-CuSuite *csrsbitarr_get_test_suite();
-CuSuite *cstrutil_get_test_suite();
 CuSuite *deque_get_test_suite();
-CuSuite *strbuf_get_test_suite();
-CuSuite *strview_get_test_suite();
 CuSuite *hashmap_get_test_suite();
 CuSuite *hashset_get_test_suite();
-//CuSuite *kwayrng_get_test_suite();
-CuSuite *mathutil_get_test_suite();
 CuSuite *minqueue_get_test_suite();
-CuSuite *quadtree_get_test_suite();
-CuSuite *queue_get_test_suite();
-CuSuite *randutil_get_test_suite();
-CuSuite *range_get_test_suite();
-CuSuite *segtree_get_test_suite();
 CuSuite *serialise_get_test_suite();
+CuSuite *segtree_get_test_suite();
 CuSuite *sort_get_test_suite();
-CuSuite *stack_get_test_suite();
+CuSuite *strbuf_get_test_suite();
+CuSuite *strview_get_test_suite();
 CuSuite *strfileread_get_test_suite();
-//CuSuite *tvec_get_test_suite();
-//CuSuite *twuhash_get_test_suite();
-CuSuite *vec_get_test_suite();
 CuSuite *vebset_get_test_suite();
-
+CuSuite *vec_get_test_suite();
 CuSuite *ctest_get_test_suite();
 
-CuSuite* create_test_suite()
+
+ctsuite *create_ctest_suite()
+{
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, arrays_get_test_suite());
+	ctsuite_add_child_suite(suite, cstrutil_get_test_suite());
+	ctsuite_add_child_suite(suite, mathutil_get_test_suite());
+	ctsuite_add_child_suite(suite, randutil_get_test_suite());
+	ctsuite_add_child_suite(suite, range_get_test_suite());
+	ctsuite_add_child_suite(suite, stack_get_test_suite());
+	return suite;
+}
+
+
+CuSuite *create_cutest_suite()
 {
 	CuSuite *suite = CuSuiteNew("all");
-	CuSuiteAddSuite(suite, arrays_get_test_suite());
 	CuSuiteAddSuite(suite, avl_get_test_suite());
 	CuSuiteAddSuite(suite, avlmap_get_test_suite());
 	CuSuiteAddSuite(suite, binheap_get_test_suite());
@@ -71,47 +88,51 @@ CuSuite* create_test_suite()
 	CuSuiteAddSuite(suite, bitbyte_get_test_suite());
 	CuSuiteAddSuite(suite, bitvec_get_test_suite());
 	CuSuiteAddSuite(suite, bytearray_get_test_suite());
-	CuSuiteAddSuite(suite, cstrutil_get_test_suite());
 	CuSuiteAddSuite(suite, deque_get_test_suite());
 	CuSuiteAddSuite(suite, hashmap_get_test_suite());
 	CuSuiteAddSuite(suite, hashset_get_test_suite());
-	CuSuiteAddSuite(suite, mathutil_get_test_suite());
 	CuSuiteAddSuite(suite, minqueue_get_test_suite());
-	CuSuiteAddSuite(suite, randutil_get_test_suite());
-	CuSuiteAddSuite(suite, range_get_test_suite());
 	CuSuiteAddSuite(suite, serialise_get_test_suite());
 	CuSuiteAddSuite(suite, segtree_get_test_suite());
 	CuSuiteAddSuite(suite, sort_get_test_suite());
-	CuSuiteAddSuite(suite, stack_get_test_suite());
 	CuSuiteAddSuite(suite, strbuf_get_test_suite());
 	CuSuiteAddSuite(suite, strview_get_test_suite());
 	CuSuiteAddSuite(suite, strfileread_get_test_suite());
 	CuSuiteAddSuite(suite, vebset_get_test_suite());
 	CuSuiteAddSuite(suite, vec_get_test_suite());
-
 	CuSuiteAddSuite(suite, ctest_get_test_suite());
 	return suite;
 }
 
+
 int main(int argc, char **argv)
 {
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
+	ctsuite *ctroot = create_ctest_suite();
+	CuSuite *curoot = create_cutest_suite();
+	int nfail = 0;
+	bool cu_ok = true;
 	if (argc > 1 && !strcmp(argv[1], "-l")) {
 		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
+		ctsuite_fprint(ctroot, stdout);
+		CuSuitePrint(curoot);
+	} else if (argc == 1) {
+		nfail = ctsuite_run_all(ctroot);
+		cu_ok = CuSuiteRun(curoot);
+		CuSuitePrintResults(curoot, stdout);
 	} else {
+		// select suites and/or individual tests by name
+		vec *names = vec_new(sizeof(char *));
 		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
+			vec_push_rawptr(names, argv[i]);
 		}
+		nfail = ctsuite_run(ctroot, names);
+		DESTROY_FLAT(names, vec);
+		for (int i = 1; i < argc; i++) {
+			cu_ok = CuSuiteRunSuite(curoot, argv[i]) && cu_ok;
+		}
+		CuSuitePrintResults(curoot, stdout);
 	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
+	DESTROY_FLAT(ctroot, ctsuite);
+	CuSuiteDelete(curoot);
+	return (nfail == 0 && cu_ok) ? 0 : 1;
 }
-

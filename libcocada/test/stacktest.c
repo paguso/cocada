@@ -23,19 +23,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "memdbg.h"
 #include "new.h"
 
 #include "stack.h"
 
 
-void test_stack_push_pop(CuTest *tc)
+void test_stack_push_pop(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	stack *q = stack_new(sizeof(double));
-	CuAssertTrue(tc, stack_empty(q));
+	CTASSERT(test, stack_empty(q));
 
 	for (size_t i = 0; i < len; i++) {
 		double d = (double)(i);
@@ -47,23 +47,23 @@ void test_stack_push_pop(CuTest *tc)
 		double d;
 		stack_pop(q, &d);
 		//printf("popping %f\n", *d);
-		CuAssertDblEquals(tc, (double)(i - 1), d, 0.2);
+		CTASSERT_EQ_DOUBLE(test, (double)(i - 1), d);
 	}
 
-	CuAssertTrue(tc, stack_empty(q));
+	CTASSERT(test, stack_empty(q));
 	DESTROY_FLAT(q, stack);
 	//memdbg_print_stats(stdout, true);
-	CuAssert(tc, "Memory Leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory Leak.");
 
 }
 
 
-void test_stack_push_pop_int(CuTest *tc)
+void test_stack_push_pop_int(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	stack *q = stack_new(sizeof(int));
-	CuAssertTrue(tc, stack_empty(q));
+	CTASSERT(test, stack_empty(q));
 
 	for (size_t i = 0; i < len; i++) {
 		int d = i;
@@ -74,22 +74,22 @@ void test_stack_push_pop_int(CuTest *tc)
 	for (size_t i = len; i >= 1; i--) {
 		int d = stack_pop_int(q);
 		//printf("popping %d\n", d);
-		CuAssertIntEquals(tc, i - 1, d);
+		CTASSERT_EQ_INT(test, i - 1, d);
 	}
 
-	CuAssertTrue(tc, stack_empty(q));
+	CTASSERT(test, stack_empty(q));
 	DESTROY_FLAT(q, stack);
 	//memdbg_print_stats(stdout, true);
-	CuAssert(tc, "Memory Leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory Leak.");
 
 }
 
 
 
-CuSuite *stack_get_test_suite()
+ctsuite *stack_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("stack");
-	SUITE_ADD_TEST(suite, test_stack_push_pop);
-	SUITE_ADD_TEST(suite, test_stack_push_pop_int);
+	ctsuite *suite = ctsuite_new("stack");
+	ctsuite_add_test_from_func(suite, test_stack_push_pop);
+	ctsuite_add_test_from_func(suite, test_stack_push_pop_int);
 	return suite;
 }

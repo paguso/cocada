@@ -20,6 +20,7 @@
  */
 
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -174,7 +175,8 @@ uint64_t prime_succ(uint64_t n)
 }
 
 
-#define INVALID_TOLERANCE(tol) !(tol == 0.0 || (tol >= 4 * DBL_EPSILON && isfinite(tol)))
+#define INVALID_TOLERANCE(tol) !((tol) == 0.0 || ((tol) >= 4 * DBL_EPSILON && isfinite(tol)))
+#define INVALID_TOLERANCE_FLOAT(tol) !((tol) == 0.0f || ((tol) >= 4 * FLT_EPSILON && isfinite(tol)))
 
 
 bool are_close(double a, double b, double abs_tol, double rel_tol)
@@ -202,6 +204,25 @@ bool are_close(double a, double b, double abs_tol, double rel_tol)
 	       diff <= fabs(rel_tol * a) ||
 	       diff <= fabs(rel_tol * b);
 }
+
+
+bool are_close_float(float a, float b, float abs_tol, float rel_tol)
+{
+	if (INVALID_TOLERANCE_FLOAT(abs_tol) || INVALID_TOLERANCE_FLOAT(rel_tol))
+		return false;
+
+	if (a == b)
+		return true;
+
+	if (isinf(a) || isinf(b))
+		return false;
+
+	float diff = fabsf(a - b);
+	return diff <= abs_tol ||
+	       diff <= fabsf(rel_tol * a) ||
+	       diff <= fabsf(rel_tol * b);
+}
+
 
 
 #define __uchar_max UCHAR_MAX

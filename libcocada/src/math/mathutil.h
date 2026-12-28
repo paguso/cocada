@@ -162,17 +162,41 @@ uint64_t prime_succ(uint64_t n);
 
 
 /**
+ * @brief Tests whether two double precision floating-point values are close.
+ * @param a the first floating-point
+ * @param b the second floating-point
+ * @param abs_tol the absolute tolerance
+ * @param rel_tol the relative tolerance
+ * @return  true if `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))` or false otherwise
+ * @warning Each tolerance must be either 0 or finite and at least `4 * DBL_EPSILON`
+ * (about 8.9e-16); otherwise false is returned.
+ */
+bool are_close(double a, double b, double abs_tol, double rel_tol);
+
+
+/**
+ * @brief Tests for double proximity with default 10^-9 precision tolerance.
+ */
+#define ARE_CLOSE(A, B) are_close((double)(A), (double)(B), 0, 1e-09)
+
+
+/**
  * @brief Tests whether two floating-point values are close.
  * @param a the first floating-point
  * @param b the second floating-point
  * @param abs_tol the absolute tolerance
  * @param rel_tol the relative tolerance
  * @return  true if `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))` or false otherwise
+ * @warning Each tolerance must be either 0 or finite and at least `4 * FLT_EPSILON`
+ * (about 4.8e-7); otherwise false is returned.
  */
-bool are_close(double a, double b, double abs_tol, double rel_tol);
+bool are_close_float(float a, float b, float abs_tol, float rel_tol);
 
 
-#define ARE_CLOSE(A, B) are_close((double)(A), (double)(B), 0, 1e-09)
+/**
+ * @brief Tests for float proximity with default 10^-6 relative tolerance.
+ */
+#define ARE_CLOSE_FLOAT(A, B) are_close_float((float)(A), (float)(B), 0, 1e-06f)
 
 
 /**

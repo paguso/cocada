@@ -19,32 +19,32 @@
  *
  */
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "memdbg.h"
 #include "new.h"
 #include "semver.h"
 
 
-void test_semver_from_str(CuTest *tc)
+void test_semver_from_str(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	char *src = "1.0.0-beta+exp.sha.5114f85";
 	semver_res result = semver_new_from_str(src);
-	CuAssert(tc, "Semver parse error", result.ok);
+	CTASSERT_MSG(test, result.ok, "Semver parse error");
 	semver *ver = result.val_ok;
-	CuAssertIntEquals(tc, 1, ver->major);
-	CuAssertIntEquals(tc, 0, ver->minor);
-	CuAssertIntEquals(tc, 0, ver->patch);
-	CuAssertStrEquals(tc, "beta", ver->pre_rel);
-	CuAssertStrEquals(tc, "exp.sha.5114f85", ver->build);
+	CTASSERT_EQ_INT(test, 1, ver->major);
+	CTASSERT_EQ_INT(test, 0, ver->minor);
+	CTASSERT_EQ_INT(test, 0, ver->patch);
+	CTASSERT_EQ_CSTR(test, "beta", ver->pre_rel);
+	CTASSERT_EQ_CSTR(test, "exp.sha.5114f85", ver->build);
 	semver_free(ver);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *semver_get_test_suite()
+ctsuite *semver_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("semver");
-	SUITE_ADD_TEST(suite, test_semver_from_str);
+	ctsuite *suite = ctsuite_new("semver");
+	ctsuite_add_test_from_func(suite, test_semver_from_str);
 	return suite;
 }

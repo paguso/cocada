@@ -109,8 +109,7 @@ static void memtable_check_and_resize(memtable *tally)
 	if (load < MIN_LOAD) {
 		newcap = tally->cap / GROW_BY;
 		newcap = (newcap > MIN_CAP) ? newcap : MIN_CAP;
-	}
-	else if (load > MAX_LOAD) {
+	} else if (load > MAX_LOAD) {
 		newcap = tally->cap * GROW_BY;
 	}
 	if (newcap != tally->cap) {
@@ -181,25 +180,27 @@ static void memtable_unset(memtable *tally, void *addr)
 }
 
 
-static memdbg_query_t memtable_get(memtable *tally, const void *addr)
+static memdbg_query_res memtable_get(memtable *tally, const void *addr)
 {
 #ifndef MEM_DEBUG
-	return (memdbg_query_t) {
+	return (memdbg_query_res) {
 		.active = false, .size = 0
 	};
 #endif
-	size_t pos = hash(addr, tally->cap);
-	while (tally->data[pos].flag != FREE) {
-		if (tally->data[pos].flag == ACTIVE &&
-		        tally->data[pos].addr == addr) {
-			return (memdbg_query_t) {
-				.active = true, .size = tally->data[pos].size
-			};
+	if (tally->nact > 0) {
+		size_t pos = hash(addr, tally->cap);
+		while (tally->data[pos].flag != FREE) {
+			if (tally->data[pos].flag == ACTIVE &&
+			        tally->data[pos].addr == addr) {
+				return (memdbg_query_res) {
+					.active = true, .size = tally->data[pos].size
+				};
+			}
+			pos = (pos + 1) % tally->cap;
 		}
-		pos = (pos + 1) % tally->cap;
+		assert(tally->data[pos].flag == FREE);
 	}
-	assert(tally->data[pos].flag == FREE);
-	return (memdbg_query_t) {
+	return (memdbg_query_res) {
 		.active = false, .size = 0
 	};
 }
@@ -240,41 +241,52 @@ static int cmp_pair(const void *l, const void *r)
 		return +1;
 }
 
-static void memtable_print_stats(FILE *stream, memtable *tally,
-                                 bool print_chunks)
+
+static void _memtable_print_stats(FILE *stream, memtable *tally,
+                                  bool print_chunks, bool partial, memdbg_checkpoint_t since)
 {
-	fprintf(stream,
-	        "================================================================================\n");
-	fprintf(stream, "Heap memory info\n");
-	if (print_chunks) {
-		fprintf(stream,
-		        "--------------------------------------------------------------------------------\n");
-		fprintf(stream, "Chunks in chronological order of allocation\n\n");
-		size_t n = tally->nact, k = 0;
-		pair *pairs = (pair *)malloc(n * sizeof(pair));
+	size_t nchunks = 0, totalsize = 0;
+
+	pair *pairs = (pair *)malloc(tally->nact * sizeof(pair));
+	if (pairs) {
 		for (size_t i = 0; i < tally->cap; i++) {
 			if (tally->data[i].flag == ACTIVE) {
-				pairs[k].no = tally->data[i].alloc_no;
-				pairs[k].pos = i;
-				k++;
+				if (!partial || tally->data[i].alloc_no >= since) {
+					pairs[nchunks].no = tally->data[i].alloc_no;
+					pairs[nchunks].pos = i;
+					totalsize += tally->data[i].size;
+					nchunks++;
+				}
 			}
 		}
-		assert(k == n);
-		qsort(pairs, n, sizeof(pair), cmp_pair);
-		for (size_t i = 0; i < n; i++) {
-			size_t pos = pairs[i].pos;
-			fprintf(stream, "#%zu:  %zu bytes @%p\n",
-			        pairs[i].no, tally->data[pos].size, tally->data[pos].addr);
-		}
+		qsort(pairs, nchunks, sizeof(pair), cmp_pair);
+
 		fprintf(stream,
-		        "--------------------------------------------------------------------------------\n");
+		        "================================================================================\n");
+		fprintf(stream, "Heap memory info\n");
+		if (print_chunks) {
+			fprintf(stream,
+			        "--------------------------------------------------------------------------------\n");
+			fprintf(stream, "Chunks in chronological order of allocation");
+			if (partial)
+				fprintf(stream, " since checkpoint %zu", since);
+			fprintf(stream, "\n\n");
+			for (size_t i = 0; i < nchunks; i++) {
+				size_t pos = pairs[i].pos;
+				fprintf(stream, "#%zu:  %zu bytes @%p\n",
+				        pairs[i].no, tally->data[pos].size, tally->data[pos].addr);
+			}
+			fprintf(stream,
+			        "--------------------------------------------------------------------------------\n");
+		}
 		free(pairs);
 	}
-	hr_t hrsize = human_readable(tally->total);
+
+	hr_t hrsize = human_readable(totalsize);
 	fprintf(stream, "Heap memory usage summary\n\n");
 	fprintf(stream, "Total memory  : %zu bytes (%.3lf %sbytes)\n",
-	        tally->total, hrsize.size, hrsize.prefix);
-	fprintf(stream, "Nb. of chunks : %zu\n", tally->nact);
+	        totalsize, hrsize.size, hrsize.prefix);
+	fprintf(stream, "Nb. of chunks : %zu\n", nchunks);
 
 	fprintf(stream,
 	        "================================================================================\n");
@@ -283,12 +295,13 @@ static void memtable_print_stats(FILE *stream, memtable *tally,
 
 void memdbg_print_stats(FILE *stream, bool print_chunks)
 {
-	memtable_print_stats(stream, &tally, print_chunks);
+	_memtable_print_stats(stream, &tally, print_chunks, false, 0);
 }
 
 
 void memdbg_reset()
 {
+	assert(false);
 	tally.count = 0;
 	tally.cap = 0;
 	tally.nact = 0;
@@ -317,7 +330,7 @@ bool memdbg_is_empty()
 }
 
 
-memdbg_query_t memdbg_query(const void *addr)
+memdbg_query_res memdbg_query(const void *addr)
 {
 	return memtable_get(&tally, addr);
 }
@@ -326,14 +339,14 @@ memdbg_query_t memdbg_query(const void *addr)
 void *memdbg_malloc(size_t size, char *file, int line)
 {
 	void *ret = malloc(size);
+	if (ret != NULL) {
+		size_t alloc_no = memtable_set(&tally, ret, size);
 #ifdef MEM_DEBUG_PRINT_ALL
-	size_t alloc_no = memtable_set(&tally, ret, size);
-	hr_t hrsize = human_readable(tally.total);
-	printf("malloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
-	       alloc_no, file, line, size, ret, hrsize.size, hrsize.prefix);
-#else
-	memtable_set(&tally, ret, size);
+		hr_t hrsize = human_readable(tally.total);
+		printf("malloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
+		       alloc_no, file, line, size, ret, hrsize.size, hrsize.prefix);
 #endif
+	}
 	return ret;
 }
 
@@ -341,49 +354,96 @@ void *memdbg_malloc(size_t size, char *file, int line)
 void *memdbg_calloc(size_t nmemb, size_t size, char *file, int line)
 {
 	void *ret = calloc(nmemb, size);
+	if (ret != NULL) {
+		size_t alloc_no = memtable_set(&tally, ret, nmemb * size);
 #ifdef MEM_DEBUG_PRINT_ALL
-	size_t alloc_no = memtable_set(&tally, ret, nmemb * size);
-	hr_t hrsize = human_readable(tally.total);
-	printf("calloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
-	       alloc_no, file, line, nmemb * size, ret, hrsize.size, hrsize.prefix);
-#else
-	memtable_set(&tally, ret, nmemb * size);
+		hr_t hrsize = human_readable(tally.total);
+		printf("calloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
+		       alloc_no, file, line, nmemb * size, ret, hrsize.size, hrsize.prefix);
 #endif
+	}
 	return ret;
 }
 
 
 void *memdbg_realloc(void *ptr, size_t size, char *file, int line)
 {
-	void *ret = realloc(ptr, size);
-	if (ret != ptr) {
-		memtable_unset(&tally, ptr);
-	}
+	if (ptr == NULL) {
+		return memdbg_malloc(size, file, line);
+	} else if (size == 0) {
+		memdbg_free(ptr, file, line);
+		return NULL;
+	} else {
+		memdbg_query_res q = memtable_get(&tally, ptr);
+		ERROR_ASSERT(q.active == true,
+		             "ERROR: invalid realloc detected @%p [%s:%d]\n",
+		             ptr, file, line);
+		void *ret = realloc(ptr, size);
+		if (ret != NULL) { // a failed realloc leaves the tally untouched
+			memtable_unset(&tally, ptr);
+			size_t alloc_no = memtable_set(&tally, ret, size);
+			(void)alloc_no; // remove unused warning
 #ifdef MEM_DEBUG_PRINT_ALL
-	size_t alloc_no = memtable_set(&tally, ret, size);
-	hr_t hrsize = human_readable(tally.total);
-	printf("realloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
-	       alloc_no, file, line, size, ret, hrsize.size, hrsize.prefix);
-#else
-	memtable_set(&tally, ret, size);
+			hr_t hrsize = human_readable(tally.total);
+			printf("realloc #%zu [%s:%d]  %zu bytes @%p (total: %.3lf %sbytes)\n",
+			       alloc_no, file, line, size, ret, hrsize.size, hrsize.prefix);
 #endif
-	return ret;
+		}
+		return ret;
+	}
 }
-
 
 void memdbg_free(void *ptr, char *file, int line)
 {
-	memdbg_query_t q = memtable_get(&tally, ptr);
+	if (ptr == NULL) return;
+	memdbg_query_res q = memtable_get(&tally, ptr);
 	ERROR_ASSERT(q.active == true,
 	             "ERROR: invalid or double free detected @%p [%s:%d]\n",
 	             ptr, file, line);
 	free(ptr);
+	memtable_unset(&tally, ptr);
 #ifdef MEM_DEBUG_PRINT_ALL
 	hr_t hrsize = human_readable(tally.total);
 	printf("free [%s:%d] @%p (total: %.3lf %sbytes)\n",
 	       file, line, ptr, hrsize.size, hrsize.prefix);
 #endif
-	memtable_unset(&tally, ptr);
 }
+
+
+memdbg_checkpoint_t memdbg_checkpoint()
+{
+	return tally.count;
+}
+
+
+bool memdbg_is_empty_since(memdbg_checkpoint_t cp)
+{
+	for (size_t i = 0; i < tally.cap; i++) {
+		if (tally.data[i].flag == ACTIVE && tally.data[i].alloc_no >= cp) {
+			return false;
+		}
+	}
+	return true;
+}
+
+
+size_t memdbg_nchunks_since(memdbg_checkpoint_t cp)
+{
+	size_t ret = 0;
+	for (size_t i = 0; i < tally.cap; i++) {
+		if (tally.data[i].flag == ACTIVE && tally.data[i].alloc_no >= cp) {
+			ret++;
+		}
+	}
+	return ret;
+}
+
+
+void memdbg_print_since(FILE *stream, memdbg_checkpoint_t cp)
+{
+	_memtable_print_stats(stream, &tally, true, true, cp);
+}
+
+
 
 #undef MEM_DEBUG_OFF

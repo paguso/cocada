@@ -165,6 +165,5 @@ void CuSuiteSummary(CuSuite *testSuite, CuString *summary);
 void CuSuitePrint(CuSuite *testSuite);
 void CuSuitePrintResults(CuSuite *testSuite, FILE* stream);
 
-#undef MEM_DBG_OFF
 
 #endif /* CU_TEST_H */
