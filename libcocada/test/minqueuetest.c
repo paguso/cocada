@@ -118,7 +118,6 @@ void test_minqueue_push_pop(ctest *test)
 
 	DESTROY_FLAT(q, minqueue);
 	DESTROY_FLAT(v, deque);
-	memdbg_print_stats(stdout, true);
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 
 }
