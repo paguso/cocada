@@ -108,8 +108,9 @@ void ctest_finalise(void *ptr, const finaliser *fnr);
 /**
  * @brief Runs a unit test.
  * @returns 0 if test passed, 1 else.
+ * @param quiet if true, supress output to stdtout and stderr during test execution
  */
-int ctest_run(ctest *self);
+int ctest_run(ctest *self, bool quiet);
 
 
 /**
@@ -174,15 +175,17 @@ void ctsuite_fprint(const ctsuite *self, FILE *stream);
  * If a given (sub)suite is found to match any of the given names, then all its tests
  * and sub-suites will be run recursively.
  * @param names A vector of test and/or suite names.
+ * @param quiet if true, supress output to stdtout and stderr during test execution
  * @return The number of failed tests.
  */
-int ctsuite_run(ctsuite *self, vec* names);
+int ctsuite_run(ctsuite *self, vec* names, bool quiet);
 
 
 /**
  * @brief Runs all the tests of the given suite and its sub-suites recursively.
+ * @param quiet if true, supress output to stdtout and stderr during test execution
  */
-int ctsuite_run_all(ctsuite *self);
+int ctsuite_run_all(ctsuite *self, bool quiet);
 
 
 /**
@@ -313,6 +316,13 @@ do {\
 
 
 /**
+ * @brief Equality assertion for `unsigned long long` values.
+ */
+#define CTASSERT_EQ_ULLONG(test, expected, actual)\
+	_CTASSERT_EQ(test, ullong, "%llu", _CT_NEQ, expected, actual)
+
+
+/**
  * @brief Equality assertion for `size_t` values.
  */
 #define CTASSERT_EQ_SIZE(test, expected, actual)\
@@ -412,6 +422,38 @@ do {\
 		sbprintf(msg, "Unexpected NULL pointer");\
 		CTFAIL_MSG_MOVE(test, strbuf_detach(msg));\
 	}
+
+
+#define CTMAIN \
+int main(int argc, char **argv)\
+{\
+	ctsuite *root = create_test_suite();\
+	int nfail = 0;\
+	bool quiet = false, list = false;\
+	int iarg;\
+	for (iarg = 1; iarg < argc; iarg++) {\
+		if (!strcmp(argv[iarg], "-l")) list = true;\
+		else if (!strcmp(argv[iarg], "-q")) quiet = true;\
+		else break;\
+	}\
+	if (list) {\
+		fprintf(stdout, "Available tests\n");\
+		ctsuite_fprint(root, stdout);\
+		return 0;\
+	}\
+	if (iarg == argc) {\
+		nfail = ctsuite_run_all(root, quiet);\
+	} else {\
+		vec *names = vec_new(sizeof(char *));\
+		for (int i = 1; i < argc; i++) {\
+			vec_push_rawptr(names, argv[i]);\
+		}\
+		nfail = ctsuite_run(root, names, quiet);\
+		DESTROY_FLAT(names, vec);\
+	}\
+	DESTROY_FLAT(root, ctsuite);\
+	return (nfail == 0) ? 0 : 1;\
+}
 
 
 #endif// !CTEST_H

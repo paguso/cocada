@@ -21,50 +21,32 @@
 
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
 
-CuSuite *alphabet_get_test_suite();
-CuSuite *roaringbitvec_get_test_suite();
-CuSuite *sais_get_test_suite();
-CuSuite *xstr_get_test_suite();
-CuSuite *xstrreader_get_test_suite();
+ctsuite* alphabet_get_test_suite();
+ctsuite* roaringbitvec_get_test_suite();
+ctsuite* sais_get_test_suite();
+ctsuite* xstr_get_test_suite();
+ctsuite* xstrreader_get_test_suite();
+ctsuite* csrsbitarr_get_test_suite();
 
 
-CuSuite* create_test_suite()
+ctsuite *create_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("all");
-
-	CuSuiteAddSuite(suite, alphabet_get_test_suite());
-	CuSuiteAddSuite(suite, roaringbitvec_get_test_suite());
-	CuSuiteAddSuite(suite, sais_get_test_suite());
-	CuSuiteAddSuite(suite, xstr_get_test_suite());
-	CuSuiteAddSuite(suite, xstrreader_get_test_suite());
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, alphabet_get_test_suite());
+	ctsuite_add_child_suite(suite, csrsbitarr_get_test_suite());
+	ctsuite_add_child_suite(suite, roaringbitvec_get_test_suite());
+	ctsuite_add_child_suite(suite, sais_get_test_suite());
+	ctsuite_add_child_suite(suite, xstr_get_test_suite());
+	ctsuite_add_child_suite(suite, xstrreader_get_test_suite());
 	return suite;
 }
 
 
-int main(int argc, char **argv)
-{
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
-	if (argc > 1 && !strcmp(argv[1], "-l")) {
-		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
-	} else {
-		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
-		}
-	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
-}
+CTMAIN

@@ -20,45 +20,25 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
 
-CuSuite *align_get_test_suite();
-CuSuite *fasta_get_test_suite();
-CuSuite *fastq_get_test_suite();
+ctsuite *align_get_test_suite();
+ctsuite *fasta_get_test_suite();
+ctsuite *fastq_get_test_suite();
 
 
-CuSuite* create_test_suite()
+ctsuite *create_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("all");
-	CuSuiteAddSuite(suite, align_get_test_suite());
-	CuSuiteAddSuite(suite, fasta_get_test_suite());
-	CuSuiteAddSuite(suite, fastq_get_test_suite());
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, align_get_test_suite());
+	ctsuite_add_child_suite(suite, fasta_get_test_suite());
+	ctsuite_add_child_suite(suite, fastq_get_test_suite());
 	return suite;
 }
 
-
-int main(int argc, char **argv)
-{
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
-	if (argc > 1 && !strcmp(argv[1], "-l")) {
-		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
-	} else {
-		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
-		}
-	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
-}
+CTMAIN

@@ -161,7 +161,7 @@ void vebset_test_succ(ctest *test)
 	DESTROY_FLAT(vec_vals, vec);
 	vebset_free(vset);
 	if (!memdbg_is_empty_since(cp)) {
-		memdbg_print_since(stdout, cp);
+		memdbg_print_since(stderr, cp);
 		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 	}
 }

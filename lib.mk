@@ -295,7 +295,7 @@ test_build: test_lib_build test_test_build
 .PHONY: test
 test: test_build
 	echo "RUNNING TESTS for lib"$(lib_name)
-	$(test_build_dir)/test
+	$(test_build_dir)/test -q
 
 #
 # Static library build and installation

@@ -20,51 +20,31 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
 
-CuSuite *bjkst_get_test_suite();
-CuSuite *fmalg_get_test_suite();
-CuSuite *gk_get_test_suite();
-CuSuite *kll_get_test_suite();
-CuSuite *quadtree_get_test_suite();
-CuSuite *qdigest_get_test_suite();
+ctsuite *bjkst_get_test_suite();
+ctsuite *fmalg_get_test_suite();
+ctsuite *gk_get_test_suite();
+ctsuite *kll_get_test_suite();
+ctsuite *quadtree_get_test_suite();
+ctsuite *qdigest_get_test_suite();
 
 
-CuSuite* create_test_suite()
+ctsuite *create_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("all");
-	CuSuiteAddSuite(suite, bjkst_get_test_suite());
-	CuSuiteAddSuite(suite, fmalg_get_test_suite());
-	CuSuiteAddSuite(suite, gk_get_test_suite());
-	CuSuiteAddSuite(suite, kll_get_test_suite());
-	CuSuiteAddSuite(suite, quadtree_get_test_suite());
-	CuSuiteAddSuite(suite, qdigest_get_test_suite());
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, bjkst_get_test_suite());
+	ctsuite_add_child_suite(suite, fmalg_get_test_suite());
+	ctsuite_add_child_suite(suite, gk_get_test_suite());
+	ctsuite_add_child_suite(suite, kll_get_test_suite());
+	ctsuite_add_child_suite(suite, quadtree_get_test_suite());
+	ctsuite_add_child_suite(suite, qdigest_get_test_suite());
 	return suite;
 }
 
-
-int main(int argc, char **argv)
-{
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
-	if (argc > 1 && !strcmp(argv[1], "-l")) {
-		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
-	} else {
-		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
-		}
-	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
-}
+CTMAIN

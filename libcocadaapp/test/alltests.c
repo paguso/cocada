@@ -39,25 +39,4 @@ ctsuite *create_test_suite()
 	return suite;
 }
 
-
-int main(int argc, char **argv)
-{
-	ctsuite *root = create_test_suite();
-	int nfail = 0;
-	if (argc > 1 && !strcmp(argv[1], "-l")) {
-		fprintf(stdout, "Available tests\n");
-		ctsuite_fprint(root, stdout);
-	} else if (argc == 1) {
-		nfail = ctsuite_run_all(root);
-	} else {
-		// select suites and/or individual tests by name
-		vec *names = vec_new(sizeof(char *));
-		for (int i = 1; i < argc; i++) {
-			vec_push_rawptr(names, argv[i]);
-		}
-		nfail = ctsuite_run(root, names);
-		DESTROY_FLAT(names, vec);
-	}
-	DESTROY_FLAT(root, ctsuite);
-	return (nfail == 0) ? 0 : 1;
-}
+CTMAIN

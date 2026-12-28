@@ -426,6 +426,18 @@ size_t memdbg_nchunks_since(memdbg_checkpoint_t cp)
 }
 
 
+size_t memdbg_total_since(memdbg_checkpoint_t cp)
+{
+	size_t ret = 0;
+	for (size_t i = 0; i < tally.cap; i++) {
+		if (tally.data[i].flag == ACTIVE && tally.data[i].alloc_no >= cp) {
+			ret += tally.data[i].size;
+		}
+	}
+	return ret;
+}
+
+
 void memdbg_print_since(FILE *stream, memdbg_checkpoint_t cp)
 {
 	_memtable_print_stats(stream, &tally, true, true, cp);

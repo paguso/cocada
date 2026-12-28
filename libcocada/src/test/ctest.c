@@ -29,17 +29,40 @@ void ctest_finalise(void *ptr, const finaliser *fnr)
 }
 
 
-int ctest_run(ctest *self)
+int ctest_run(ctest *self, bool quiet)
 {
 	assert(self);
 	self->status = UNTESTED;
 	printf("Running test %s...", self->name);
 	jmp_buf buf;
 	self->env = &buf;
+
+	FILE *oldstdout = NULL, *newstdout = NULL, *oldstderr = NULL, *newstderr = NULL;
+	if (quiet) {
+		oldstdout = stdout;
+		newstdout = fopen("/dev/null", "w");
+		if (newstdout == NULL)
+			newstdout = fopen("NUL", "w");
+		if (newstdout != NULL)
+			stdout = newstdout;
+		oldstderr = stderr;
+		newstderr = fopen("/dev/null", "w");
+		if (newstderr == NULL)
+			newstderr = fopen("NUL", "w");
+		if (newstderr != NULL)
+			stderr = newstderr;
+	}
+
 	if (setjmp(buf) == 0) {
 		self->fn(self);
 		self->status = PASS;
 	}
+
+	if (quiet) {
+		stdout = oldstdout;
+		stderr = oldstderr;
+	}
+
 	self->env = NULL;
 	if (self->status == FAIL) {
 		if (self->res.val_err.msg != NULL) {
@@ -166,7 +189,7 @@ bool _cstr_ptr_eq(const void *left, const void *right)
 
 static const char *SUMM_SYMB = "VF.";
 
-int _ctsuite_run(ctsuite *self, int level, bool all, vec* names, int *npassed, int *nfailed, int *nskipped, strbuf *summ)
+int _ctsuite_run(ctsuite *self, int level, bool all, vec* names, int *npassed, int *nfailed, int *nskipped, strbuf *summ, bool quiet)
 {
 	printf("%*.sRunning suite %s\n", 2*level, "", self->name);
 
@@ -176,7 +199,7 @@ int _ctsuite_run(ctsuite *self, int level, bool all, vec* names, int *npassed, i
 		ctest *t = vec_get_rawptr(self->tests, i);
 		if (all || vec_find(names, &(t->name), _cstr_ptr_eq) < vec_len(names)) {
 			printf("%*.s", 2*(level+1), "");
-			ret += ctest_run(t);
+			ret += ctest_run(t, quiet);
 			if (t->status == PASS) *npassed += 1;
 			else if (t->status == FAIL) *nfailed += 1;
 		} else {
@@ -188,9 +211,9 @@ int _ctsuite_run(ctsuite *self, int level, bool all, vec* names, int *npassed, i
 	for (size_t i = 0; i < vec_len(self->chd_suites); i++) {
 		ctsuite *chd = (ctsuite*)vec_get_rawptr(self->chd_suites, i);
 		if (all || vec_find(names, &(chd->name), _cstr_ptr_eq) < vec_len(names)) {
-			ret += _ctsuite_run(chd, level+1, true, names, npassed, nfailed, nskipped, summ);
+			ret += _ctsuite_run(chd, level+1, true, names, npassed, nfailed, nskipped, summ, quiet);
 		} else {
-			ret += _ctsuite_run(chd, level+1, false, names, npassed, nfailed, nskipped, summ);
+			ret += _ctsuite_run(chd, level+1, false, names, npassed, nfailed, nskipped, summ, quiet);
 		}
 	}
 
@@ -215,25 +238,36 @@ static void _print_summary(char* suite_name, int npassed, int nfailed, int nskip
 			break;
 		}
 	}
-	printf("\n\x1b[1;32mPassed: %d  \x1b[1;31mFailed: %d\x1b[0m  Skipped: %d\n", npassed, nfailed, nskipped);
+	if (npassed > 0)
+		printf("\n\x1b[1;32mPassed: %d\x1b[0m", npassed);
+	else
+		printf("\n\x1b[38;5;245mPassed: %d\x1b[0m", npassed);
+	if (nfailed > 0)
+		printf("  \x1b[1;31mFailed: %d\x1b[0m", nfailed);
+	else
+		printf("  \x1b[38;5;245mFailed: %d\x1b[0m", nfailed);
+	if (nskipped > 0)
+		printf("  \x1b[0mSkipped: %d\x1b[0m\n", nskipped);
+	else
+		printf("  \x1b[38;5;245mSkipped: %d\x1b[0m\n", nskipped);
 }
 
-int ctsuite_run(ctsuite *self, vec *names)
+int ctsuite_run(ctsuite *self, vec *names, bool quiet)
 {
 	int npassed=0, nfailed=0, nskipped=0;
 	strbuf *summ = strbuf_new();
-	int ret =  _ctsuite_run(self, 0, false, names, &npassed, &nfailed, &nskipped, summ);
+	int ret =  _ctsuite_run(self, 0, false, names, &npassed, &nfailed, &nskipped, summ, quiet);
 	_print_summary(self->name, npassed, nfailed, nskipped, summ);
 	strbuf_free(summ);
 	return ret;
 }
 
 
-int ctsuite_run_all(ctsuite *self)
+int ctsuite_run_all(ctsuite *self, bool quiet)
 {
 	int npassed=0, nfailed=0, nskipped=0;
 	strbuf *summ = strbuf_new();
-	int ret =  _ctsuite_run(self, 0, true, NULL, &npassed, &nfailed, &nskipped, summ);
+	int ret =  _ctsuite_run(self, 0, true, NULL, &npassed, &nfailed, &nskipped, summ, quiet);
 	_print_summary(self->name, npassed, nfailed, nskipped, summ);
 	strbuf_free(summ);
 	return ret;

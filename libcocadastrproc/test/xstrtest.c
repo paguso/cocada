@@ -24,7 +24,7 @@
 #include <stdio.h>
 
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "bitbyte.h"
 #include "mathutil.h"
@@ -34,58 +34,57 @@
 
 
 
-void test_xstr_get_set(CuTest *tc)
+void test_xstr_get_set(ctest *test)
 {
-    for (size_t len = 0; len < 1000; len++) {
-        size_t sizeof_char = nbytes(len);
-        xstr *xs = xstr_new_with_capacity(sizeof_char, len);
-        for (size_t i = 0; i < len; i++) {
-            xstr_push(xs, i);
-        }
-        for (size_t i = 0; i < len; i++) {
-            CuAssert(tc, "assertion failed", i == xstr_get(xs, i));
-        }
-        xstr_free(xs);
-    }
+	for (size_t len = 0; len < 1000; len++) {
+		size_t sizeof_char = nbytes(len);
+		xstr *xs = xstr_new_with_capacity(sizeof_char, len);
+		for (size_t i = 0; i < len; i++) {
+			xstr_push(xs, i);
+		}
+		for (size_t i = 0; i < len; i++) {
+			CTASSERT_MSG(test, i == xstr_get(xs, i), "assertion failed");
+		}
+		xstr_free(xs);
+	}
 }
 
 
 void print_int16(FILE *stream, xchar_t c)
 {
-    fprintf(stream, "{%d}", c);
+	fprintf(stream, "{%d}", c);
 }
 
 
-void test_xstr_format(CuTest *tc)
+void test_xstr_format(ctest *test)
 {
-    memdbg_reset();
-    size_t l = 26;
-    xstr *xs = xstr_new(1);
-    for (xchar_t i = 65; i < 65 + l; i++) {
-        xstr_push(xs, i);
-    }
-    xstrformat *fmt = xstrformat_new_ascii(xs);
-    format_fprint(xstrformat_as_format(fmt), stdout);
-    xstrformat_free(fmt);
-    xstr_free(xs);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	size_t l = 26;
+	xstr *xs = xstr_new(1);
+	for (xchar_t i = 65; i < 65 + l; i++) {
+		xstr_push(xs, i);
+	}
+	xstrformat *fmt = xstrformat_new_ascii(xs);
+	format_fprint(xstrformat_as_format(fmt), stdout);
+	xstrformat_free(fmt);
+	xstr_free(xs);
 
-    xs = xstr_new(2);
-    for (xchar_t i = 65; i < 65 + l; i++) {
-        xstr_push(xs, i);
-    }
-    fmt = xstrformat_new(xs);
-    format_fprint(xstrformat_as_format(fmt), stdout);
-    xstrformat_free(fmt);
-    xstr_free(xs);
-    CuAssert(tc, "memory leak.", memdbg_is_empty());
-    memdbg_print_stats(stdout, true);
+	xs = xstr_new(2);
+	for (xchar_t i = 65; i < 65 + l; i++) {
+		xstr_push(xs, i);
+	}
+	fmt = xstrformat_new(xs);
+	format_fprint(xstrformat_as_format(fmt), stdout);
+	xstrformat_free(fmt);
+	xstr_free(xs);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "memory leak.");
 }
 
 
-CuSuite *xstr_get_test_suite()
+ctsuite *xstr_get_test_suite()
 {
-    CuSuite *suite = CuSuiteNew("xstr");
-    SUITE_ADD_TEST(suite, test_xstr_get_set);
-    SUITE_ADD_TEST(suite, test_xstr_format);
-    return suite;
+	ctsuite *suite = ctsuite_new("xstr");
+	ctsuite_add_test_from_func(suite, test_xstr_get_set);
+	ctsuite_add_test_from_func(suite, test_xstr_format);
+	return suite;
 }

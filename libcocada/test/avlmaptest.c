@@ -88,7 +88,7 @@ void avlmap_test_ins(ctest *test)
 
 
 	if (!memdbg_is_empty_since(cp)) {
-		memdbg_print_since(stdout, cp);
+		memdbg_print_since(stderr, cp);
 		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 	}
 
@@ -168,7 +168,7 @@ void avlmap_test_del(ctest *test)
 
 
 	if (!memdbg_is_empty_since(cp)) {
-		memdbg_print_since(stdout, cp);
+		memdbg_print_since(stderr, cp);
 		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 	}
 

@@ -413,7 +413,7 @@ void test_avl_del(ctest *test)
 	DESTROY_FLAT(tree, avl);
 
 	if (!memdbg_is_empty_since(cp)) {
-		memdbg_print_since(stdout, cp);
+		memdbg_print_since(stderr, cp);
 		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 	}
 

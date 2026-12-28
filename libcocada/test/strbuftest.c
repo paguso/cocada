@@ -48,7 +48,7 @@ void test_strbuf_new_from_str(ctest *test)
 	CTASSERT_EQ_CSTR(test, str, strbuf_as_str(dstr));
 	free(str);
 	DESTROY_FLAT(dstr, strbuf);
-	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stdout, cp));
+	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stderr, cp));
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 

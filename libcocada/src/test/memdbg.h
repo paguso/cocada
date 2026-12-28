@@ -210,9 +210,24 @@ bool  memdbg_is_empty_since(memdbg_checkpoint_t cp);
  * @brief Returns the number of tracked  memory chunks that have
  * been allocated but not yet freed since the given checkpoint.
  *
+ * Chunks reallocated since the checkpoint count as new allocations
+ * (see #memdbg_is_empty_since).
+ *
  * @see memdbg_is_empty_since
  */
 size_t memdbg_nchunks_since(memdbg_checkpoint_t cp);
+
+
+/**
+ * @brief Returns the total size (in bytes) of the tracked memory chunks
+ * that have been allocated but not yet freed since the given checkpoint.
+ *
+ * Chunks reallocated since the checkpoint count as new allocations
+ * (see #memdbg_is_empty_since).
+ *
+ * @see memdbg_nchunks_since
+ */
+size_t memdbg_total_since(memdbg_checkpoint_t cp);
 
 
 /**

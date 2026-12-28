@@ -92,7 +92,7 @@ void test_strview_find_n(ctest *test)
 	CTASSERT_EQ_SIZE(test, 1, n);
 	CTASSERT_EQ_SIZE(test, 0, matches[0]);
 	if (!memdbg_is_empty_since(cp)) {
-		DEBUG_EXEC(memdbg_print_since(stdout, cp));
+		DEBUG_EXEC(memdbg_print_since(stderr, cp));
 	}
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }

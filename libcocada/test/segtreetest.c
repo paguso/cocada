@@ -83,7 +83,7 @@ void test_segtree_upd(ctest *test)
 		}
 		segtree_free(tree);
 	}
-	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stdout, cp));
+	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stderr, cp));
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 
@@ -131,7 +131,7 @@ void test_segtree_upd_obj(ctest *test)
 		}
 		segtree_free(tree);
 	}
-	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stdout, cp));
+	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stderr, cp));
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 
@@ -157,7 +157,7 @@ void test_segtree_range_qry(ctest *test)
 		}
 		segtree_free(st);
 	}
-	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stdout, cp));
+	if (!memdbg_is_empty_since(cp)) DEBUG_EXEC(memdbg_print_since(stderr, cp));
 	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 

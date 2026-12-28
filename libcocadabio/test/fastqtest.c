@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "fastq.h"
 #include "memdbg.h"
 
@@ -114,48 +114,48 @@ static void test_teardown()
 	remove(filename);
 }
 
-void test_fastq_next(CuTest *tc)
+void test_fastq_next(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	test_setup();
 
 	fastq_open_res r = fastq_open(filename);
-	CuAssert(tc, "Error opening fasta", r.ok);
+	CTASSERT_MSG(test, r.ok, "Error opening fasta");
 	fastq *f = r.val.ok;
 	size_t i = 0;
 	for (i = 0; fastq_has_next(f); i++) {
 		fastq_next_res r = fastq_next(f);
-		CuAssert(tc, "fastq_next error", r.ok);
+		CTASSERT_MSG(test, r.ok, "fastq_next error");
 		const fastq_rec *rr = r.val.ok;
-		CuAssertSizeTEquals(tc, id_offsets[i], rr->hdr_off);
-		CuAssertSizeTEquals(tc, seq_offsets[i], rr->seq_off);
-		CuAssertSizeTEquals(tc, qlty_offsets[i], rr->qlty_off);
-		CuAssertStrEquals(tc, id[i], rr->id);
-		CuAssertStrEquals(tc, desc[i], rr->descr);
+		CTASSERT_EQ_SIZE(test, id_offsets[i], rr->hdr_off);
+		CTASSERT_EQ_SIZE(test, seq_offsets[i], rr->seq_off);
+		CTASSERT_EQ_SIZE(test, qlty_offsets[i], rr->qlty_off);
+		CTASSERT_EQ_CSTR(test, id[i], rr->id);
+		CTASSERT_EQ_CSTR(test, desc[i], rr->descr);
 		size_t seq_i_len = strlen(seq[i]);
 		size_t k = 0;
 		for (size_t j = 0, rl = strlen(rr->seq); j < rl; j++) {
 			while ( k < seq_i_len && seq[i][k] == '\n') k++;
-			CuAssert(tc, "fasta read error: read too many chars", k < seq_i_len);
-			CuAssert(tc, "fasta read error: char mismatch", seq[i][k] == rr->seq[j]);
+			CTASSERT_MSG(test, k < seq_i_len, "fasta read error: read too many chars");
+			CTASSERT_MSG(test, seq[i][k] == rr->seq[j], "fasta read error: char mismatch");
 			k++;
 		}
-		CuAssert(tc, "fastq read error: premature end of sequence", k == seq_i_len);
+		CTASSERT_MSG(test, k == seq_i_len, "fastq read error: premature end of sequence");
 	}
-	CuAssertSizeTEquals(tc, nseq, i);
+	CTASSERT_EQ_SIZE(test, nseq, i);
 	fastq_close(f);
 
 	test_teardown();
-	if (!memdbg_is_empty()) {
-		memdbg_print_stats(stdout, true);
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stderr, cp);
 	}
-	CuAssert(tc, "Memory leak!", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 }
 
 
-CuSuite *fastq_get_test_suite()
+ctsuite *fastq_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("fastq");
-	SUITE_ADD_TEST(suite, test_fastq_next);
+	ctsuite *suite = ctsuite_new("fastq");
+	ctsuite_add_test_from_func(suite, test_fastq_next);
 	return suite;
 }

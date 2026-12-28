@@ -22,37 +22,37 @@
 #include <inttypes.h>
 #include <stdio.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "bjkst.h"
 #include "randutil.h"
 
 
-void bjkst_test(CuTest *tc)
+void bjkst_test(ctest *test)
 {
-    size_t nbits = 16;
-    uint64_t maxval = 1 << nbits;
-    size_t ndistinct = maxval >> 3;
-    uint64_t step = maxval / ndistinct;
-    size_t n = 1 << 20;
+	size_t nbits = 16;
+	uint64_t maxval = 1 << nbits;
+	size_t ndistinct = maxval >> 3;
+	uint64_t step = maxval / ndistinct;
+	size_t n = 1 << 20;
 
-    double eps = 0.1;
-    double delta = 0.1;
-    bjkst *counter = bjkst_init(nbits, eps, delta);
+	double eps = 0.1;
+	double delta = 0.1;
+	bjkst *counter = bjkst_init(nbits, eps, delta);
 
-    for (int i = 0; i < n; i++) {
-        uint64_t val = rand_range_uint64_t(0, ndistinct) * step;
-        bjkst_process(counter, val);
-    }
+	for (int i = 0; i < n; i++) {
+		uint64_t val = rand_range_uint64_t(0, ndistinct) * step;
+		bjkst_process(counter, val);
+	}
 
-    uint64_t count = bjkst_qry(counter);
-    printf("Counter after %zu values = %"PRIu64"\n", n, count);
+	uint64_t count = bjkst_qry(counter);
+	printf("Counter after %zu values = %"PRIu64"\n", n, count);
 }
 
 
-CuSuite *bjkst_get_test_suite()
+ctsuite *bjkst_get_test_suite()
 {
-    CuSuite *suite = CuSuiteNew("bjkst");
-    SUITE_ADD_TEST(suite, bjkst_test);
-    return suite;
+	ctsuite *suite = ctsuite_new("bjkst");
+	ctsuite_add_test_from_func(suite, bjkst_test);
+	return suite;
 }
