@@ -27,7 +27,7 @@
 
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cddecl.h"
 #include "cdlexer.h"
 #include "memdbg.h"
@@ -42,18 +42,18 @@ typedef struct {
 } exp_decl;
 
 
-static void check_decls(CuTest *tc, size_t n, exp_decl *exp,
+static void check_decls(ctest *test, size_t n, exp_decl *exp,
                         const vec *decls)
 {
-	CuAssertSizeTEquals(tc, n, vec_len(decls));
+	CTASSERT_EQ_SIZE(test, n, vec_len(decls));
 	for (size_t i = 0; i < n && i < vec_len(decls); i++) {
 		const cddecl *d = vec_get(decls, i);
-		CuAssertStrEquals(tc, cddecl_kind_name(exp[i].kind), cddecl_kind_name(d->kind));
-		CuAssertStrEquals(tc, exp[i].name, d->name);
+		CTASSERT_EQ_CSTR(test, cddecl_kind_name(exp[i].kind), cddecl_kind_name(d->kind));
+		CTASSERT_EQ_CSTR(test, exp[i].name, d->name);
 		if (exp[i].sig) {
-			CuAssertStrEquals(tc, exp[i].sig, d->sig);
+			CTASSERT_EQ_CSTR(test, exp[i].sig, d->sig);
 		}
-		CuAssertTrue(tc, exp[i].documented == (d->doc != NULL));
+		CTASSERT(test, exp[i].documented == (d->doc != NULL));
 	}
 }
 
@@ -63,15 +63,15 @@ static void check_decls(CuTest *tc, size_t n, exp_decl *exp,
 	do { \
 		vec *toks = cdlex_all(SRC, strlen(SRC)); \
 		vec *decls = cddecl_match(SRC, toks); \
-		check_decls(tc, sizeof(EXP) / sizeof(EXP[0]), EXP, decls); \
+		check_decls(test, sizeof(EXP) / sizeof(EXP[0]), EXP, decls); \
 		cddecl_vec_free(decls); \
 		DESTROY_FLAT(toks, vec); \
 	} while (0)
 
 
-void test_cddecl_func(CuTest *tc)
+void test_cddecl_func(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/** @file foo.h */\n"
 	    "/** a */\n"
@@ -92,13 +92,13 @@ void test_cddecl_func(CuTest *tc)
 		{CDD_FUNC, "f", "const char **f(char a[], int (*cmp)(const void *, const void *))", true},
 	};
 	CHECK(src, exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddecl_types(CuTest *tc)
+void test_cddecl_types(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/** a */\n"
 	    "typedef struct _vec vec;\n"
@@ -132,7 +132,7 @@ void test_cddecl_types(CuTest *tc)
 	};
 	vec *toks = cdlex_all(src, strlen(src));
 	vec *decls = cddecl_match(src, toks);
-	check_decls(tc, sizeof(exp) / sizeof(exp[0]), exp, decls);
+	check_decls(test, sizeof(exp) / sizeof(exp[0]), exp, decls);
 
 	const cddecl *it = vec_get(decls, 2);
 	exp_decl itm[] = {
@@ -141,8 +141,8 @@ void test_cddecl_types(CuTest *tc)
 		{CDD_MEMBER, "buf", "char buf[16]", false},
 		{CDD_MEMBER, "cb", "void (*cb)(int)", false},
 	};
-	check_decls(tc, 4, itm, it->members);
-	CuAssertStrEquals(tc, "/**< bits */", ((cddecl *)vec_get(it->members, 1))->doc);
+	check_decls(test, 4, itm, it->members);
+	CTASSERT_EQ_CSTR(test, "/**< bits */", ((cddecl *)vec_get(it->members, 1))->doc);
 
 	const cddecl *en = vec_get(decls, 3);
 	exp_decl enm[] = {
@@ -150,18 +150,18 @@ void test_cddecl_types(CuTest *tc)
 		{CDD_MEMBER, "B", "B", false},
 		{CDD_MEMBER, "C", "C", true},
 	};
-	check_decls(tc, 3, enm, en->members);
-	CuAssertStrEquals(tc, "/**< last */", ((cddecl *)vec_get(en->members, 2))->doc);
+	check_decls(test, 3, enm, en->members);
+	CTASSERT_EQ_CSTR(test, "/**< last */", ((cddecl *)vec_get(en->members, 2))->doc);
 
 	cddecl_vec_free(decls);
 	DESTROY_FLAT(toks, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddecl_macros(CuTest *tc)
+void test_cddecl_macros(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/** a */\n"
 	    "#define ARGNO_UNLIMITED   INT_MAX /* max */\n"
@@ -186,13 +186,13 @@ void test_cddecl_macros(CuTest *tc)
 		{CDD_MACROCALL, "XX_CORETYPES", "XX_CORETYPES(DECL_TYPED_VEC)", true},
 	};
 	CHECK(src, exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddecl_orphans(CuTest *tc)
+void test_cddecl_orphans(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/** superseded */\n"
 	    "/** a */\n"
@@ -208,13 +208,13 @@ void test_cddecl_orphans(CuTest *tc)
 		{CDD_FUNC, "g", "void g(void)", false},
 	};
 	CHECK(src, exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddecl_undocumented(CuTest *tc)
+void test_cddecl_undocumented(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "#ifndef T_H\n"
 	    "#define T_H\n"
@@ -232,17 +232,17 @@ void test_cddecl_undocumented(CuTest *tc)
 		{CDD_MACROCALL, "DECL_TRAIT", "DECL_TRAIT(vec_iter, iter)", true},
 	};
 	CHECK(src, exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cddecl_get_test_suite()
+ctsuite *cddecl_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cddecl");
-	SUITE_ADD_TEST(suite, test_cddecl_func);
-	SUITE_ADD_TEST(suite, test_cddecl_types);
-	SUITE_ADD_TEST(suite, test_cddecl_macros);
-	SUITE_ADD_TEST(suite, test_cddecl_orphans);
-	SUITE_ADD_TEST(suite, test_cddecl_undocumented);
+	ctsuite *suite = ctsuite_new("cddecl");
+	ctsuite_add_test_from_func(suite, test_cddecl_func);
+	ctsuite_add_test_from_func(suite, test_cddecl_types);
+	ctsuite_add_test_from_func(suite, test_cddecl_macros);
+	ctsuite_add_test_from_func(suite, test_cddecl_orphans);
+	ctsuite_add_test_from_func(suite, test_cddecl_undocumented);
 	return suite;
 }

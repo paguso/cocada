@@ -27,7 +27,7 @@
 
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cdfile.h"
 #include "cdlint.h"
 #include "cdsym.h"
@@ -51,8 +51,8 @@ static bool has_warn(const vec *warns, size_t line, const char *rule, const char
 
 
 #define ASSERT_WARN(LINE, RULE, NAME, SUBSTR) \
-	CuAssert(tc, "missing warning " RULE " " NAME ": " SUBSTR, \
-	         has_warn(warns, LINE, RULE, NAME, SUBSTR))
+	CTASSERT_MSG(test, has_warn(warns, LINE, RULE, NAME, SUBSTR), \
+	             "missing warning " RULE " " NAME ": " SUBSTR)
 
 
 static const char *SRC =
@@ -99,9 +99,9 @@ static const char *SRC =
     "#endif\n";
 
 
-void test_cdlint_decls(CuTest *tc)
+void test_cdlint_decls(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cdfile *f = cdfile_new_from_str("dir/t.h", SRC, strlen(SRC));
 	vec *warns = cdlint(f, NULL);
 	ASSERT_WARN(12, "DC8", "add", "@param c is not a parameter of add");
@@ -114,16 +114,16 @@ void test_cdlint_decls(CuTest *tc)
 	ASSERT_WARN(35, "DC4", "e_t", "undocumented type");
 	ASSERT_WARN(37, "DC4", "e_t.Y", "undocumented member");
 	// get, X, the file comment and _private are fine
-	CuAssertSizeTEquals(tc, 9, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 9, vec_len(warns));
 	cdwarn_vec_free(warns);
 	cdfile_free(f);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cdlint_file(CuTest *tc)
+void test_cdlint_file(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cdfile *f = cdfile_new_from_str("other.h", SRC, strlen(SRC));
 	vec *warns = cdlint(f, NULL);
 	ASSERT_WARN(3, "DC3", "other.h", "@file t.h does not match the file name other.h");
@@ -134,7 +134,7 @@ void test_cdlint_file(CuTest *tc)
 	f = cdfile_new_from_str("f.h", src, strlen(src));
 	warns = cdlint(f, NULL);
 	ASSERT_WARN(1, "DC3", "f.h", "no file comment");
-	CuAssertSizeTEquals(tc, 1, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 1, vec_len(warns));
 	cdwarn_vec_free(warns);
 	cdfile_free(f);
 
@@ -142,10 +142,10 @@ void test_cdlint_file(CuTest *tc)
 	f = cdfile_new_from_str("g.h", src, strlen(src));
 	warns = cdlint(f, NULL);
 	ASSERT_WARN(1, "DC3", "g.h", "no @author");
-	CuAssertSizeTEquals(tc, 1, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 1, vec_len(warns));
 	cdwarn_vec_free(warns);
 	cdfile_free(f);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
@@ -176,9 +176,9 @@ static const char *SRC_B =
     "/**\n * @brief Shared.\n */\nvoid shared(void);\n";
 
 
-void test_cdlint_refs(CuTest *tc)
+void test_cdlint_refs(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cdfile *a = cdfile_new_from_str("dir/a.h", SRC_A, strlen(SRC_A));
 	cdfile *b = cdfile_new_from_str("b.h", SRC_B, strlen(SRC_B));
 	vec *files = vec_new(sizeof(cdfile *));
@@ -191,19 +191,19 @@ void test_cdlint_refs(CuTest *tc)
 	ASSERT_WARN(9, "DC11", "a_func", "@p m is not a parameter of a_func");
 	ASSERT_WARN(11, "DC10", "a_func", "unknown @see nothing");
 	// #shared and @see shared from a.h resolve to a.h's own shared: no warning
-	CuAssertSizeTEquals(tc, 3, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 3, vec_len(warns));
 	cdwarn_vec_free(warns);
 
 	// from b.h, shared is declared in b.h too: still not ambiguous
 	warns = cdlint(b, tab);
-	CuAssertSizeTEquals(tc, 0, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(warns));
 	cdwarn_vec_free(warns);
 
 	cdsymtab_free(tab);
 	DESTROY_FLAT(files, vec);
 	cdfile_free(a);
 	cdfile_free(b);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
@@ -227,9 +227,9 @@ static const char *SRC_GEN =
     "NOT_A_MACRO(x)\n";                                                       // 32
 
 
-void test_cdlint_generators(CuTest *tc)
+void test_cdlint_generators(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cdfile *g = cdfile_new_from_str("g.h", SRC_GEN, strlen(SRC_GEN));
 	vec *files = vec_new(sizeof(cdfile *));
 	vec_push_rawptr(files, g);
@@ -243,26 +243,26 @@ void test_cdlint_generators(CuTest *tc)
 	ASSERT_WARN(21, "DC8", "DECL_POP", "parameter TYPE is not documented");
 	ASSERT_WARN(23, "DC8", "DECL_POP", "@param T is not a parameter of DECL_POP");
 	ASSERT_WARN(25, "DC4", "pop_TYPE", "undocumented macro-generated function (document it in "
-	            "the body of #define DECL_POP");
+	                "the body of #define DECL_POP");
 	ASSERT_WARN(26, "DC4", "XX_TWO", "undocumented macro");
 	ASSERT_WARN(28, "DC14", "XX_TWO", "is not used");
 	ASSERT_WARN(32, "DC14", "g.h", "cannot expand NOT_A_MACRO(x)");
 	// DECL_ALL is hidden: not checked
-	CuAssertSizeTEquals(tc, 8, vec_len(warns));
+	CTASSERT_EQ_SIZE(test, 8, vec_len(warns));
 	cdwarn_vec_free(warns);
 	cdsymtab_free(tab);
 	DESTROY_FLAT(files, vec);
 	cdfile_free(g);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cdlint_get_test_suite()
+ctsuite *cdlint_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cdlint");
-	SUITE_ADD_TEST(suite, test_cdlint_decls);
-	SUITE_ADD_TEST(suite, test_cdlint_file);
-	SUITE_ADD_TEST(suite, test_cdlint_refs);
-	SUITE_ADD_TEST(suite, test_cdlint_generators);
+	ctsuite *suite = ctsuite_new("cdlint");
+	ctsuite_add_test_from_func(suite, test_cdlint_decls);
+	ctsuite_add_test_from_func(suite, test_cdlint_file);
+	ctsuite_add_test_from_func(suite, test_cdlint_refs);
+	ctsuite_add_test_from_func(suite, test_cdlint_generators);
 	return suite;
 }

@@ -27,7 +27,7 @@
 
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cddoc.h"
 #include "memdbg.h"
 #include "new.h"
@@ -58,12 +58,12 @@ static size_t count_diag(const cddoc *doc, const char *rule, const char *substr)
 
 
 #define ASSERT_DIAG(DOC, RULE, SUBSTR) \
-	CuAssert(tc, "missing " RULE " diagnostic: " SUBSTR, count_diag(DOC, RULE, SUBSTR) == 1)
+	CTASSERT_MSG(test, count_diag(DOC, RULE, SUBSTR) == 1, "missing " RULE " diagnostic: " SUBSTR)
 
 
-void test_cddoc_strip(CuTest *tc)
+void test_cddoc_strip(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/**\n"
 	    " * First line.\n"
@@ -72,43 +72,43 @@ void test_cddoc_strip(CuTest *tc)
 	    " *     indented\n"
 	    " */";
 	vec *lines = cddoc_strip(src, strlen(src));
-	CuAssertSizeTEquals(tc, 4, vec_len(lines));
-	CuAssertStrEquals(tc, "First line.", str_at(lines, 0));
-	CuAssertStrEquals(tc, "", str_at(lines, 1));
-	CuAssertStrEquals(tc, " - item", str_at(lines, 2));
-	CuAssertStrEquals(tc, "    indented", str_at(lines, 3));
+	CTASSERT_EQ_SIZE(test, 4, vec_len(lines));
+	CTASSERT_EQ_CSTR(test, "First line.", str_at(lines, 0));
+	CTASSERT_EQ_CSTR(test, "", str_at(lines, 1));
+	CTASSERT_EQ_CSTR(test, " - item", str_at(lines, 2));
+	CTASSERT_EQ_CSTR(test, "    indented", str_at(lines, 3));
 	DESTROY(lines, finaliser_cons(FNR(vec), finaliser_new_ptr()));
 
 	// no star column: a leading "**" is bold, not decoration
 	const char *src2 = "/**< Option\n     **may** be used */";
 	lines = cddoc_strip(src2, strlen(src2));
-	CuAssertSizeTEquals(tc, 2, vec_len(lines));
-	CuAssertStrEquals(tc, "Option", str_at(lines, 0));
-	CuAssertStrEquals(tc, "**may** be used", str_at(lines, 1));
+	CTASSERT_EQ_SIZE(test, 2, vec_len(lines));
+	CTASSERT_EQ_CSTR(test, "Option", str_at(lines, 0));
+	CTASSERT_EQ_CSTR(test, "**may** be used", str_at(lines, 1));
 	DESTROY(lines, finaliser_cons(FNR(vec), finaliser_new_ptr()));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_brief(CuTest *tc)
+void test_cddoc_brief(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse("/**\n * @brief Pushes a value\n *        to the end.\n *\n * More text.\n */");
-	CuAssertStrEquals(tc, "Pushes a value to the end.", doc->brief);
-	CuAssertStrEquals(tc, "More text.", doc->details);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "Pushes a value to the end.", doc->brief);
+	CTASSERT_EQ_CSTR(test, "More text.", doc->details);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	// member docs: the first sentence is the brief
 	doc = parse("/**< Option MUST be used on every call */");
-	CuAssertStrEquals(tc, "Option MUST be used on every call", doc->brief);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "Option MUST be used on every call", doc->brief);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	// no @brief: the first sentence is used, with a warning
 	doc = parse("/**\n * A vector, e.g. a dynamic array. It grows.\n */");
-	CuAssertStrEquals(tc, "A vector, e.g. a dynamic array.", doc->brief);
-	CuAssertStrEquals(tc, "It grows.", doc->details);
+	CTASSERT_EQ_CSTR(test, "A vector, e.g. a dynamic array.", doc->brief);
+	CTASSERT_EQ_CSTR(test, "It grows.", doc->details);
 	ASSERT_DIAG(doc, "DC5", "no @brief");
 	cddoc_free(doc);
 
@@ -117,20 +117,20 @@ void test_cddoc_brief(CuTest *tc)
 	cddoc_free(doc);
 
 	doc = parse("/**\n * - a\n * - b\n */");
-	CuAssertStrEquals(tc, "", doc->brief);
+	CTASSERT_EQ_CSTR(test, "", doc->brief);
 	ASSERT_DIAG(doc, "DC5", "no brief description");
 	cddoc_free(doc);
 
 	doc = parse("/**\n * @brief\n */");
 	ASSERT_DIAG(doc, "DC5", "empty @brief");
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_params(CuTest *tc)
+void test_cddoc_params(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse(
 	                 "/**\n"
 	                 " * @brief Moves.\n"
@@ -139,18 +139,18 @@ void test_cddoc_params(CuTest *tc)
 	                 " * @param name The name.\n"
 	                 " * @return @move The vector\n"
 	                 " */");
-	CuAssertSizeTEquals(tc, 2, vec_len(doc->params));
+	CTASSERT_EQ_SIZE(test, 2, vec_len(doc->params));
 	const cdparam *p = vec_get(doc->params, 0);
-	CuAssertStrEquals(tc, "buf", p->name);
-	CuAssertTrue(tc, p->move);
-	CuAssertStrEquals(tc, "The buffer\ncontinued.", p->desc);
-	CuAssertSizeTEquals(tc, 2, p->line);
+	CTASSERT_EQ_CSTR(test, "buf", p->name);
+	CTASSERT(test, p->move);
+	CTASSERT_EQ_CSTR(test, "The buffer\ncontinued.", p->desc);
+	CTASSERT_EQ_SIZE(test, 2, p->line);
 	p = vec_get(doc->params, 1);
-	CuAssertStrEquals(tc, "name", p->name);
-	CuAssertTrue(tc, !p->move);
-	CuAssertStrEquals(tc, "The vector", doc->ret);
-	CuAssertTrue(tc, doc->ret_move);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "name", p->name);
+	CTASSERT(test, !p->move);
+	CTASSERT_EQ_CSTR(test, "The vector", doc->ret);
+	CTASSERT(test, doc->ret_move);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	// deprecated forms: accepted, with warnings
@@ -165,39 +165,39 @@ void test_cddoc_params(CuTest *tc)
 	          " * @param [in] z The z.\n"
 	          " * @return (**transfer**) The result\n"
 	          " */");
-	CuAssertSizeTEquals(tc, 6, vec_len(doc->params));
+	CTASSERT_EQ_SIZE(test, 6, vec_len(doc->params));
 	p = vec_get(doc->params, 0);
-	CuAssertTrue(tc, p->move);
-	CuAssertStrEquals(tc, "alphabet", p->desc);
+	CTASSERT(test, p->move);
+	CTASSERT_EQ_CSTR(test, "alphabet", p->desc);
 	ASSERT_DIAG(doc, "DC9", "write @param @move ab instead of (move)");
 	p = vec_get(doc->params, 1);
-	CuAssertTrue(tc, !p->move);
-	CuAssertStrEquals(tc, "The name.", p->desc);
-	CuAssertSizeTEquals(tc, 2, count_diag(doc, "DC9", "not moving is the default"));
+	CTASSERT(test, !p->move);
+	CTASSERT_EQ_CSTR(test, "The name.", p->desc);
+	CTASSERT_EQ_SIZE(test, 2, count_diag(doc, "DC9", "not moving is the default"));
 	p = vec_get(doc->params, 2);
-	CuAssertStrEquals(tc, "src", p->name);
-	CuAssertStrEquals(tc, "Source.", p->desc);
+	CTASSERT_EQ_CSTR(test, "src", p->name);
+	CTASSERT_EQ_CSTR(test, "Source.", p->desc);
 	p = vec_get(doc->params, 3);
-	CuAssertStrEquals(tc, "x", p->name);
+	CTASSERT_EQ_CSTR(test, "x", p->name);
 	ASSERT_DIAG(doc, "DC8", "punctuation after the parameter name");
 	p = vec_get(doc->params, 4);
-	CuAssertTrue(tc, p->move);
-	CuAssertStrEquals(tc, "The y.", p->desc);
+	CTASSERT(test, p->move);
+	CTASSERT_EQ_CSTR(test, "The y.", p->desc);
 	ASSERT_DIAG(doc, "DC9", "@move goes before the parameter name");
 	p = vec_get(doc->params, 5);
-	CuAssertStrEquals(tc, "z", p->name);
+	CTASSERT_EQ_CSTR(test, "z", p->name);
 	ASSERT_DIAG(doc, "DC8", "direction annotations");
-	CuAssertTrue(tc, doc->ret_move);
-	CuAssertStrEquals(tc, "The result", doc->ret);
+	CTASSERT(test, doc->ret_move);
+	CTASSERT_EQ_CSTR(test, "The result", doc->ret);
 	ASSERT_DIAG(doc, "DC9", "write @return @move instead of (**transfer**)");
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_sections(CuTest *tc)
+void test_cddoc_sections(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse(
 	                 "/**\n"
 	                 " * @brief B.\n"
@@ -212,32 +212,32 @@ void test_cddoc_sections(CuTest *tc)
 	                 " * @deprecated\n"
 	                 " * @see a_sym, file.h\n"
 	                 " */");
-	CuAssertSizeTEquals(tc, 2, vec_len(doc->warnings));
-	CuAssertStrEquals(tc, "- one\n- two", str_at(doc->warnings, 0));
-	CuAssertStrEquals(tc, "Second.", str_at(doc->warnings, 1));
-	CuAssertStrEquals(tc, "Back in details, with @p x.", doc->details);
-	CuAssertStrEquals(tc, "A note.", str_at(doc->notes, 0));
-	CuAssertStrEquals(tc, "", doc->deprecated);
-	CuAssertStrEquals(tc, "a_sym, file.h", str_at(doc->see, 0));
-	CuAssertTrue(tc, doc->ret == NULL);
+	CTASSERT_EQ_SIZE(test, 2, vec_len(doc->warnings));
+	CTASSERT_EQ_CSTR(test, "- one\n- two", str_at(doc->warnings, 0));
+	CTASSERT_EQ_CSTR(test, "Second.", str_at(doc->warnings, 1));
+	CTASSERT_EQ_CSTR(test, "Back in details, with @p x.", doc->details);
+	CTASSERT_EQ_CSTR(test, "A note.", str_at(doc->notes, 0));
+	CTASSERT_EQ_CSTR(test, "", doc->deprecated);
+	CTASSERT_EQ_CSTR(test, "a_sym, file.h", str_at(doc->see, 0));
+	CTASSERT(test, doc->ret == NULL);
 	ASSERT_DIAG(doc, "DC7", "details after @warning");
 	ASSERT_DIAG(doc, "DC6", "@warn is not allowed; use @warning");
-	CuAssertSizeTEquals(tc, 2, vec_len(doc->diags));
+	CTASSERT_EQ_SIZE(test, 2, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	// block commands in mid line
 	doc = parse("/**\n * @brief Creates a TYPE vector @see coretype.h\n */");
-	CuAssertStrEquals(tc, "Creates a TYPE vector", doc->brief);
-	CuAssertStrEquals(tc, "coretype.h", str_at(doc->see, 0));
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "Creates a TYPE vector", doc->brief);
+	CTASSERT_EQ_CSTR(test, "coretype.h", str_at(doc->see, 0));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_code(CuTest *tc)
+void test_cddoc_code(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse(
 	                 "/**\n"
 	                 " * @brief B.\n"
@@ -253,33 +253,33 @@ void test_cddoc_code(CuTest *tc)
 	                 " * ```\n"
 	                 " * Use `@return` and `f()` literally.\n"
 	                 " */");
-	CuAssertStrEquals(tc,
-	                  "Example:\n"
-	                  "```c\n"
-	                  "x = f(); // @param here is code\n"
-	                  "\n"
-	                  "    indented\n"
-	                  "```\n"
-	                  "```\n"
-	                  "@see not a command, <tt>not html</tt>\n"
-	                  "```\n"
-	                  "Use `@return` and `f()` literally.", doc->details);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->params));
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->see));
+	CTASSERT_EQ_CSTR(test,
+	                 "Example:\n"
+	                 "```c\n"
+	                 "x = f(); // @param here is code\n"
+	                 "\n"
+	                 "    indented\n"
+	                 "```\n"
+	                 "```\n"
+	                 "@see not a command, <tt>not html</tt>\n"
+	                 "```\n"
+	                 "Use `@return` and `f()` literally.", doc->details);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->params));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->see));
 	ASSERT_DIAG(doc, "DC12", "@code is not allowed");
-	CuAssertSizeTEquals(tc, 1, vec_len(doc->diags));
+	CTASSERT_EQ_SIZE(test, 1, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	doc = parse("/**\n * @brief B.\n * ```\n * never closed\n */");
 	ASSERT_DIAG(doc, "DC12", "unterminated");
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_text_rules(CuTest *tc)
+void test_cddoc_text_rules(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse(
 	                 "/**\n"
 	                 " * @brief From a source string @src.\n"
@@ -308,22 +308,22 @@ void test_cddoc_text_rules(CuTest *tc)
 	for (size_t i = 0; i < vec_len(doc->diags); i++) {
 		const cddiag *d = vec_get(doc->diags, i);
 		if (strstr(d->msg, "@returns")) {
-			CuAssertSizeTEquals(tc, 8, d->line);
+			CTASSERT_EQ_SIZE(test, 8, d->line);
 		}
 	}
 	cddoc_free(doc);
 
 	// headings are fine in file comments
 	doc = parse("/**\n * @file x.h\n * @author A\n * @brief X.\n *\n * # Usage\n */");
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_form(CuTest *tc)
+void test_cddoc_form(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse("/** @brief One line. */");
 	ASSERT_DIAG(doc, "DC1", "one-line doc comment");
 	cddoc_free(doc);
@@ -348,13 +348,13 @@ void test_cddoc_form(CuTest *tc)
 	doc = parse("/**< A member @see x */");
 	ASSERT_DIAG(doc, "DC2", "no block commands");
 	cddoc_free(doc);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cddoc_ai(CuTest *tc)
+void test_cddoc_ai(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cddoc *doc = parse(
 	                 "/**\n"
 	                 " * @file x.h\n"
@@ -363,20 +363,20 @@ void test_cddoc_ai(CuTest *tc)
 	                 " * @ai ai-assisted,Other AI\n"
 	                 " * @brief X.\n"
 	                 " */");
-	CuAssertSizeTEquals(tc, 2, vec_len(doc->ai));
+	CTASSERT_EQ_SIZE(test, 2, vec_len(doc->ai));
 	const cdai *ai = vec_get(doc->ai, 0);
-	CuAssertStrEquals(tc, "ai-generated", ai->level);
-	CuAssertStrEquals(tc, "Claude (Anthropic)", ai->agent);
+	CTASSERT_EQ_CSTR(test, "ai-generated", ai->level);
+	CTASSERT_EQ_CSTR(test, "Claude (Anthropic)", ai->agent);
 	ai = vec_get(doc->ai, 1);
-	CuAssertStrEquals(tc, "ai-assisted", ai->level);
-	CuAssertStrEquals(tc, "Other AI", ai->agent);
-	CuAssertStrEquals(tc, "X.", doc->brief);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "ai-assisted", ai->level);
+	CTASSERT_EQ_CSTR(test, "Other AI", ai->agent);
+	CTASSERT_EQ_CSTR(test, "X.", doc->brief);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	doc = parse("/**\n * @file x.h\n * @author A\n * @ai human\n * @brief X.\n */");
-	CuAssertStrEquals(tc, "", ((cdai *)vec_get(doc->ai, 0))->agent);
-	CuAssertSizeTEquals(tc, 0, vec_len(doc->diags));
+	CTASSERT_EQ_CSTR(test, "", ((cdai *)vec_get(doc->ai, 0))->agent);
+	CTASSERT_EQ_SIZE(test, 0, vec_len(doc->diags));
 	cddoc_free(doc);
 
 	doc = parse("/**\n * @file x.h\n * @author A\n * @ai ai-written, Claude\n"
@@ -389,22 +389,22 @@ void test_cddoc_ai(CuTest *tc)
 	ASSERT_DIAG(doc, "DC15", "only used in file comments");
 	cddoc_free(doc);
 
-	CuAssertStrEquals(tc, "AI-generated, human-directed", cdai_level_title("ai-generated"));
-	CuAssertTrue(tc, cdai_level_title("nonsense") == NULL);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_EQ_CSTR(test, "AI-generated, human-directed", cdai_level_title("ai-generated"));
+	CTASSERT(test, cdai_level_title("nonsense") == NULL);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cddoc_get_test_suite()
+ctsuite *cddoc_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cddoc");
-	SUITE_ADD_TEST(suite, test_cddoc_strip);
-	SUITE_ADD_TEST(suite, test_cddoc_brief);
-	SUITE_ADD_TEST(suite, test_cddoc_params);
-	SUITE_ADD_TEST(suite, test_cddoc_sections);
-	SUITE_ADD_TEST(suite, test_cddoc_code);
-	SUITE_ADD_TEST(suite, test_cddoc_text_rules);
-	SUITE_ADD_TEST(suite, test_cddoc_form);
-	SUITE_ADD_TEST(suite, test_cddoc_ai);
+	ctsuite *suite = ctsuite_new("cddoc");
+	ctsuite_add_test_from_func(suite, test_cddoc_strip);
+	ctsuite_add_test_from_func(suite, test_cddoc_brief);
+	ctsuite_add_test_from_func(suite, test_cddoc_params);
+	ctsuite_add_test_from_func(suite, test_cddoc_sections);
+	ctsuite_add_test_from_func(suite, test_cddoc_code);
+	ctsuite_add_test_from_func(suite, test_cddoc_text_rules);
+	ctsuite_add_test_from_func(suite, test_cddoc_form);
+	ctsuite_add_test_from_func(suite, test_cddoc_ai);
 	return suite;
 }

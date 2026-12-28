@@ -27,7 +27,7 @@
 
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cdlexer.h"
 #include "memdbg.h"
 #include "new.h"
@@ -40,25 +40,24 @@ typedef struct {
 } exp_tok;
 
 
-static void check_tokens(CuTest *tc, const char *src, size_t n, exp_tok *exp)
+static void check_tokens(ctest *test, const char *src, size_t n, exp_tok *exp)
 {
 	vec *toks = cdlex_all(src, strlen(src));
-	CuAssertSizeTEquals(tc, n, vec_len(toks));
+	CTASSERT_EQ_SIZE(test, n, vec_len(toks));
 	for (size_t i = 0; i < n && i < vec_len(toks); i++) {
 		const cdtoken *tk = vec_get(toks, i);
-		CuAssertStrEquals(tc, cdtoken_type_name(exp[i].type),
-		                  cdtoken_type_name(tk->type));
-		CuAssertSizeTEquals(tc, strlen(exp[i].text), tk->len);
-		CuAssert(tc, exp[i].text, strncmp(exp[i].text, src + tk->pos, tk->len) == 0);
-		CuAssertSizeTEquals(tc, exp[i].line, tk->line);
+		CTASSERT_EQ_CSTR(test, cdtoken_type_name(exp[i].type), cdtoken_type_name(tk->type));
+		CTASSERT_EQ_SIZE(test, strlen(exp[i].text), tk->len);
+		CTASSERT_MSG(test, strncmp(exp[i].text, src + tk->pos, tk->len) == 0, exp[i].text);
+		CTASSERT_EQ_SIZE(test, exp[i].line, tk->line);
 	}
 	DESTROY_FLAT(toks, vec);
 }
 
 
-void test_cdlexer_decl(CuTest *tc)
+void test_cdlexer_decl(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/**\n"
 	    " * @brief Push.\n"
@@ -80,14 +79,14 @@ void test_cdlexer_decl(CuTest *tc)
 		{CDT_PUNCT, ")", 4},
 		{CDT_PUNCT, ";", 4},
 	};
-	check_tokens(tc, src, sizeof(exp) / sizeof(exp[0]), exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	check_tokens(test, src, sizeof(exp) / sizeof(exp[0]), exp);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cdlexer_comments(CuTest *tc)
+void test_cdlexer_comments(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "/* plain */ a // line /** not doc */\n"
 	    "/**/ b /***********/ c\n"
@@ -99,14 +98,14 @@ void test_cdlexer_comments(CuTest *tc)
 		{CDT_IDENT, "d", 3},
 		{CDT_DOC_POST, "/**< post */", 3},
 	};
-	check_tokens(tc, src, sizeof(exp) / sizeof(exp[0]), exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	check_tokens(test, src, sizeof(exp) / sizeof(exp[0]), exp);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cdlexer_pp(CuTest *tc)
+void test_cdlexer_pp(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "#include \"a.h\"\n"
 	    "  #define F( X ) \\\n"
@@ -123,14 +122,14 @@ void test_cdlexer_pp(CuTest *tc)
 		{CDT_IDENT, "b", 5},
 		{CDT_PUNCT, ";", 5},
 	};
-	check_tokens(tc, src, sizeof(exp) / sizeof(exp[0]), exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	check_tokens(test, src, sizeof(exp) / sizeof(exp[0]), exp);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cdlexer_literals(CuTest *tc)
+void test_cdlexer_literals(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src =
 	    "s = \"a \\\" /* not comment */\"; c = '\\''; L\"w\";\n"
 	    "1.5e-3f 0x1F 42ULL .5\n";
@@ -150,31 +149,31 @@ void test_cdlexer_literals(CuTest *tc)
 		{CDT_NUMBER, "42ULL", 2},
 		{CDT_NUMBER, ".5", 2},
 	};
-	check_tokens(tc, src, sizeof(exp) / sizeof(exp[0]), exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	check_tokens(test, src, sizeof(exp) / sizeof(exp[0]), exp);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_cdlexer_unterminated(CuTest *tc)
+void test_cdlexer_unterminated(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *src = "a /** never closed";
 	exp_tok exp[] = {
 		{CDT_IDENT, "a", 1},
 		{CDT_DOC, "/** never closed", 1},
 	};
-	check_tokens(tc, src, sizeof(exp) / sizeof(exp[0]), exp);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	check_tokens(test, src, sizeof(exp) / sizeof(exp[0]), exp);
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cdlexer_get_test_suite()
+ctsuite *cdlexer_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cdlexer");
-	SUITE_ADD_TEST(suite, test_cdlexer_decl);
-	SUITE_ADD_TEST(suite, test_cdlexer_comments);
-	SUITE_ADD_TEST(suite, test_cdlexer_pp);
-	SUITE_ADD_TEST(suite, test_cdlexer_literals);
-	SUITE_ADD_TEST(suite, test_cdlexer_unterminated);
+	ctsuite *suite = ctsuite_new("cdlexer");
+	ctsuite_add_test_from_func(suite, test_cdlexer_decl);
+	ctsuite_add_test_from_func(suite, test_cdlexer_comments);
+	ctsuite_add_test_from_func(suite, test_cdlexer_pp);
+	ctsuite_add_test_from_func(suite, test_cdlexer_literals);
+	ctsuite_add_test_from_func(suite, test_cdlexer_unterminated);
 	return suite;
 }

@@ -27,7 +27,7 @@
 
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cdfile.h"
 #include "cdsym.h"
 #include "memdbg.h"
@@ -50,9 +50,9 @@ static const char *SRC_Y =
     "void f(void);\n";
 
 
-void test_cdsym_table(CuTest *tc)
+void test_cdsym_table(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	cdfile *x = cdfile_new_from_str("lib/x.h", SRC_X, strlen(SRC_X));
 	cdfile *y = cdfile_new_from_str("y.h", SRC_Y, strlen(SRC_Y));
 	vec *files = vec_new(sizeof(cdfile *));
@@ -62,42 +62,42 @@ void test_cdsym_table(CuTest *tc)
 
 	size_t n;
 	const cdsym *s = cdsymtab_resolve(tab, "x.h", NULL, &n);
-	CuAssertTrue(tc, s && s->kind == CDD_FILE && s->file == x && n == 1);
-	CuAssertTrue(tc, s->decl && s->decl->kind == CDD_FILE);
+	CTASSERT(test, s && s->kind == CDD_FILE && s->file == x && n == 1);
+	CTASSERT(test, s->decl && s->decl->kind == CDD_FILE);
 
 	// alternative declarations in one file: one file, not ambiguous
 	s = cdsymtab_resolve(tab, "xchar_t", NULL, &n);
-	CuAssertTrue(tc, s && s->kind == CDD_TYPEDEF && n == 1);
+	CTASSERT(test, s && s->kind == CDD_TYPEDEF && n == 1);
 
 	s = cdsymtab_resolve(tab, "xstr.len", NULL, &n);
-	CuAssertTrue(tc, s && s->kind == CDD_MEMBER && n == 1);
-	CuAssertStrEquals(tc, "xstr", s->parent->name);
-	CuAssertTrue(tc, cdsymtab_resolve(tab, "len", NULL, NULL) == NULL);
+	CTASSERT(test, s && s->kind == CDD_MEMBER && n == 1);
+	CTASSERT_EQ_CSTR(test, "xstr", s->parent->name);
+	CTASSERT(test, cdsymtab_resolve(tab, "len", NULL, NULL) == NULL);
 
 	// enum constants: qualified and plain
-	CuAssertTrue(tc, cdsymtab_resolve(tab, "colour.RED", NULL, NULL) != NULL);
+	CTASSERT(test, cdsymtab_resolve(tab, "colour.RED", NULL, NULL) != NULL);
 	s = cdsymtab_resolve(tab, "GREEN", NULL, NULL);
-	CuAssertTrue(tc, s && s->kind == CDD_MEMBER);
+	CTASSERT(test, s && s->kind == CDD_MEMBER);
 
 	// declared in two files: prefer the referring one
 	s = cdsymtab_resolve(tab, "f", y, &n);
-	CuAssertTrue(tc, s && s->file == y && n == 2);
+	CTASSERT(test, s && s->file == y && n == 2);
 	s = cdsymtab_resolve(tab, "f", x, NULL);
-	CuAssertTrue(tc, s->file == x);
+	CTASSERT(test, s->file == x);
 
-	CuAssertTrue(tc, cdsymtab_resolve(tab, "nothing", NULL, &n) == NULL && n == 0);
+	CTASSERT(test, cdsymtab_resolve(tab, "nothing", NULL, &n) == NULL && n == 0);
 
 	cdsymtab_free(tab);
 	DESTROY_FLAT(files, vec);
 	cdfile_free(x);
 	cdfile_free(y);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cdsym_get_test_suite()
+ctsuite *cdsym_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cdsym");
-	SUITE_ADD_TEST(suite, test_cdsym_table);
+	ctsuite *suite = ctsuite_new("cdsym");
+	ctsuite_add_test_from_func(suite, test_cdsym_table);
 	return suite;
 }

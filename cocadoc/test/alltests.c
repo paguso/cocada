@@ -26,55 +26,35 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
+#include "new.h"
+#include "vec.h"
 
 
-CuSuite *cdlexer_get_test_suite();
-CuSuite *cddecl_get_test_suite();
-CuSuite *cddoc_get_test_suite();
-CuSuite *cdlint_get_test_suite();
-CuSuite *cdsym_get_test_suite();
-CuSuite *cdmd_get_test_suite();
-CuSuite *cdconfig_get_test_suite();
-CuSuite *cdmacro_get_test_suite();
+ctsuite *cdlexer_get_test_suite();
+ctsuite *cddecl_get_test_suite();
+ctsuite *cddoc_get_test_suite();
+ctsuite *cdlint_get_test_suite();
+ctsuite *cdsym_get_test_suite();
+ctsuite *cdmd_get_test_suite();
+ctsuite *cdconfig_get_test_suite();
+ctsuite *cdmacro_get_test_suite();
 
 
-CuSuite* create_test_suite()
+ctsuite *create_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("all");
-	CuSuiteAddSuite(suite, cdlexer_get_test_suite());
-	CuSuiteAddSuite(suite, cddecl_get_test_suite());
-	CuSuiteAddSuite(suite, cddoc_get_test_suite());
-	CuSuiteAddSuite(suite, cdlint_get_test_suite());
-	CuSuiteAddSuite(suite, cdsym_get_test_suite());
-	CuSuiteAddSuite(suite, cdmd_get_test_suite());
-	CuSuiteAddSuite(suite, cdconfig_get_test_suite());
-	CuSuiteAddSuite(suite, cdmacro_get_test_suite());
+	ctsuite *suite = ctsuite_new("all");
+	ctsuite_add_child_suite(suite, cdlexer_get_test_suite());
+	ctsuite_add_child_suite(suite, cddecl_get_test_suite());
+	ctsuite_add_child_suite(suite, cddoc_get_test_suite());
+	ctsuite_add_child_suite(suite, cdlint_get_test_suite());
+	ctsuite_add_child_suite(suite, cdsym_get_test_suite());
+	ctsuite_add_child_suite(suite, cdmd_get_test_suite());
+	ctsuite_add_child_suite(suite, cdconfig_get_test_suite());
+	ctsuite_add_child_suite(suite, cdmacro_get_test_suite());
 	return suite;
 }
 
-
-int main(int argc, char **argv)
-{
-	CuSuite *rootSuite = create_test_suite();
-	bool allOk = true;
-	if (argc > 1 && !strcmp(argv[1], "-l")) {
-		fprintf(stdout, "Available tests\n");
-		CuSuitePrint(rootSuite);
-		return 0;
-	}
-	if (argc == 1) {
-		allOk = allOk && CuSuiteRun(rootSuite);
-	} else {
-		for (int i = 1; i < argc; i++) {
-			fprintf(stdout, "Running suite %s tests...\n", argv[i]);
-			allOk = allOk && CuSuiteRunSuite(rootSuite, argv[i]);
-		}
-	}
-	CuSuitePrintResults(rootSuite, stdout);
-	CuSuiteDelete(rootSuite);
-	return allOk?0:1;
-}
+CTMAIN

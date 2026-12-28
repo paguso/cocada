@@ -30,15 +30,15 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "cdconfig.h"
 #include "memdbg.h"
 #include "new.h"
 
 
-void test_cdpath_join(CuTest *tc)
+void test_cdpath_join(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	const char *cases[][3] = {
 		{".", "./doc/markdown", "doc/markdown"},
 		{"cfg", "./doc", "cfg/doc"},
@@ -50,10 +50,10 @@ void test_cdpath_join(CuTest *tc)
 	};
 	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
 		char *p = cdpath_join(cases[i][0], cases[i][1]);
-		CuAssertStrEquals(tc, cases[i][2], p);
+		CTASSERT_EQ_CSTR(test, cases[i][2], p);
 		FREE(p);
 	}
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
@@ -65,11 +65,11 @@ static void write_text(const char *path, const char *text)
 }
 
 
-void test_cdconfig_load(CuTest *tc)
+void test_cdconfig_load(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	char root[] = "/tmp/cocadoc-test-XXXXXX";
-	CuAssertTrue(tc, mkdtemp(root) != NULL);
+	CTASSERT(test, mkdtemp(root) != NULL);
 	char path[512], cfgpath[512];
 	const char *dirs[] = {"cfg", "base", "base/modA", "base/modA/src", "base/modA/src/sub",
 	                      "base/modA/src/thrdpty", "base/modA/src/sub/thrdpty",
@@ -102,20 +102,20 @@ void test_cdconfig_load(CuTest *tc)
 
 	char err[256] = "";
 	cdconfig *cfg = cdconfig_load(cfgpath, err, sizeof(err));
-	CuAssert(tc, err, cfg != NULL);
-	CuAssertStrEquals(tc, "Test", cfg->project_name);
-	CuAssertTrue(tc, cfg->version == NULL);
-	CuAssertStrEquals(tc, "markdown", cfg->output_type);
+	CTASSERT_MSG(test, cfg != NULL, err);
+	CTASSERT_EQ_CSTR(test, "Test", cfg->project_name);
+	CTASSERT(test, cfg->version == NULL);
+	CTASSERT_EQ_CSTR(test, "markdown", cfg->output_type);
 	snprintf(path, sizeof(path), "%s/cfg/out", root);
-	CuAssertStrEquals(tc, path, cfg->output_dir);
-	CuAssertSizeTEquals(tc, 2, vec_len(cfg->modules));
+	CTASSERT_EQ_CSTR(test, path, cfg->output_dir);
+	CTASSERT_EQ_SIZE(test, 2, vec_len(cfg->modules));
 
 	vec *headers = cdconfig_find_headers(cfg);
-	CuAssertSizeTEquals(tc, 3, vec_len(headers));
+	CTASSERT_EQ_SIZE(test, 3, vec_len(headers));
 	const char *expected[] = {"base/modB/src/w.h", "base/modA/src/sub/y.h", "base/modA/src/x.h"};
 	for (size_t i = 0; i < 3 && i < vec_len(headers); i++) {
 		snprintf(path, sizeof(path), "%s/cfg/../%s", root, expected[i]);
-		CuAssertStrEquals(tc, path, (char *)vec_get_rawptr(headers, i));
+		CTASSERT_EQ_CSTR(test, path, (char *)vec_get_rawptr(headers, i));
 	}
 	DESTROY(headers, finaliser_cons(FNR(vec), finaliser_new_ptr()));
 	cdconfig_free(cfg);
@@ -128,24 +128,24 @@ void test_cdconfig_load(CuTest *tc)
 	};
 	for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
 		write_text(cfgpath, bad[i][0]);
-		CuAssertTrue(tc, cdconfig_load(cfgpath, err, sizeof(err)) == NULL);
-		CuAssert(tc, err, strstr(err, bad[i][1]) != NULL);
+		CTASSERT(test, cdconfig_load(cfgpath, err, sizeof(err)) == NULL);
+		CTASSERT_MSG(test, strstr(err, bad[i][1]) != NULL, err);
 	}
 	snprintf(path, sizeof(path), "%s/none.config", root);
-	CuAssertTrue(tc, cdconfig_load(path, err, sizeof(err)) == NULL);
-	CuAssert(tc, err, strstr(err, "cannot read") != NULL);
+	CTASSERT(test, cdconfig_load(path, err, sizeof(err)) == NULL);
+	CTASSERT_MSG(test, strstr(err, "cannot read") != NULL, err);
 
 	char cmd[600];
 	snprintf(cmd, sizeof(cmd), "rm -rf %s", root);
-	CuAssertIntEquals(tc, 0, system(cmd));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_EQ_INT(test, 0, system(cmd));
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-CuSuite *cdconfig_get_test_suite()
+ctsuite *cdconfig_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("cdconfig");
-	SUITE_ADD_TEST(suite, test_cdpath_join);
-	SUITE_ADD_TEST(suite, test_cdconfig_load);
+	ctsuite *suite = ctsuite_new("cdconfig");
+	ctsuite_add_test_from_func(suite, test_cdpath_join);
+	ctsuite_add_test_from_func(suite, test_cdconfig_load);
 	return suite;
 }

@@ -439,13 +439,11 @@ int main(int argc, char **argv)\
 	if (list) {\
 		fprintf(stdout, "Available tests\n");\
 		ctsuite_fprint(root, stdout);\
-		return 0;\
-	}\
-	if (iarg == argc) {\
+	} else if (iarg == argc) {\
 		nfail = ctsuite_run_all(root, quiet);\
 	} else {\
 		vec *names = vec_new(sizeof(char *));\
-		for (int i = 1; i < argc; i++) {\
+		for (int i = iarg; i < argc; i++) {\
 			vec_push_rawptr(names, argv[i]);\
 		}\
 		nfail = ctsuite_run(root, names, quiet);\
