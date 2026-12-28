@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "memdbg.h"
 #include "strread.h"
 #include "strfilereader.h"
@@ -55,25 +55,25 @@ static void test_teardown()
 }
 
 
-void test_getc(CuTest *tc)
+void test_getc(ctest *test)
 {
 	test_setup();
 	strfilereader_new_from_path_res res = strfilereader_new_from_path(filename);
-	CuAssertTrue(tc, res.ok);
+	CTASSERT(test, res.ok);
 	strfilereader *sfr = res.val.ok;
 	int c;
 	strread *reader = strfilereader_as_strread(sfr);
 	size_t i = 0;
 	for (; (c = strread_getc(reader)) != EOF; i++) {
-		CuAssertCharEquals(tc, line[i%line_len], (char)c);
+		CTASSERT_EQ_CHAR(test, line[i%line_len], (char)c);
 	}
 	test_teardown();
 }
 
 
-void test_strfileread_read_strbuf(CuTest *tc)
+void test_strfileread_read_strbuf(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	test_setup();
 
 	FILE *file = fopen(filename, "r");
@@ -82,21 +82,21 @@ void test_strfileread_read_strbuf(CuTest *tc)
 	strbuf *sbuf = strbuf_new();
 	for (size_t i = 0; i < nlines; i++) {
 		size_t nread = strread_read_strbuf(reader, sbuf);
-		CuAssertSizeTEquals(tc, line_len, nread);
+		CTASSERT_EQ_SIZE(test, line_len, nread);
 	}
 	size_t nread = strread_read_strbuf(reader, sbuf);
-	CuAssertSizeTEquals(tc, 0, nread);
+	CTASSERT_EQ_SIZE(test, 0, nread);
 	fclose(file);
 
 	strfilereader_free(sfreader);
 	strbuf_free(sbuf);
 	test_teardown();
-	CuAssertTrue(tc, memdbg_is_empty());
+	CTASSERT(test, memdbg_is_empty_since(cp));
 }
 
-void test_strfileread_read_strbuf_until(CuTest *tc)
+void test_strfileread_read_strbuf_until(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	test_setup();
 
 	FILE *file = fopen(filename, "r");
@@ -104,28 +104,28 @@ void test_strfileread_read_strbuf_until(CuTest *tc)
 	strread *reader = strfilereader_as_strread(sfreader);
 	strbuf *sbuf = strbuf_new();
 	size_t nread = strread_read_strbuf_until(reader, sbuf, 'a');
-	CuAssertSizeTEquals(tc, 10, nread);
-	CuAssertCharEquals(tc, 'a', strread_getc(reader));
+	CTASSERT_EQ_SIZE(test, 10, nread);
+	CTASSERT_EQ_CHAR(test, 'a', strread_getc(reader));
 	nread = strread_read_strbuf_until(reader, sbuf, 'a');
-	CuAssertSizeTEquals(tc, 35, nread);
+	CTASSERT_EQ_SIZE(test, 35, nread);
 	nread = strread_read_strbuf_until(reader, sbuf, 'a');
 	fclose(file);
 
 	strfilereader_free(sfreader);
 	strbuf_free(sbuf);
 	test_teardown();
-	CuAssertTrue(tc, memdbg_is_empty());
+	CTASSERT(test, memdbg_is_empty_since(cp));
 }
 
 
 
 
-CuSuite *strfileread_get_test_suite()
+ctsuite *strfileread_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("strfileread");
-	SUITE_ADD_TEST(suite, test_getc);
-	SUITE_ADD_TEST(suite, test_strfileread_read_strbuf);
-	SUITE_ADD_TEST(suite, test_strfileread_read_strbuf_until);
+	ctsuite *suite = ctsuite_new("strfileread");
+	ctsuite_add_test_from_func(suite, test_getc);
+	ctsuite_add_test_from_func(suite, test_strfileread_read_strbuf);
+	ctsuite_add_test_from_func(suite, test_strfileread_read_strbuf_until);
 	return suite;
 }
 

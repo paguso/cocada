@@ -36,30 +36,30 @@
 
 // suites translated to ctest
 ctsuite *arrays_get_test_suite();
+ctsuite *binheap_get_test_suite();
 ctsuite *cstrutil_get_test_suite();
+ctsuite *hashset_get_test_suite();
 ctsuite *mathutil_get_test_suite();
+ctsuite *minqueue_get_test_suite();
 ctsuite *randutil_get_test_suite();
 ctsuite *range_get_test_suite();
+ctsuite *segtree_get_test_suite();
+ctsuite *sort_get_test_suite();
 ctsuite *stack_get_test_suite();
+ctsuite *strfileread_get_test_suite();
 
 // suites still on CuTest
 CuSuite *avl_get_test_suite();
 CuSuite *avlmap_get_test_suite();
-CuSuite *binheap_get_test_suite();
 CuSuite *bitarray_get_test_suite();
 CuSuite *bitbyte_get_test_suite();
 CuSuite *bitvec_get_test_suite();
 CuSuite *bytearray_get_test_suite();
 CuSuite *deque_get_test_suite();
 CuSuite *hashmap_get_test_suite();
-CuSuite *hashset_get_test_suite();
-CuSuite *minqueue_get_test_suite();
 CuSuite *serialise_get_test_suite();
-CuSuite *segtree_get_test_suite();
-CuSuite *sort_get_test_suite();
 CuSuite *strbuf_get_test_suite();
 CuSuite *strview_get_test_suite();
-CuSuite *strfileread_get_test_suite();
 CuSuite *vebset_get_test_suite();
 CuSuite *vec_get_test_suite();
 CuSuite *ctest_get_test_suite();
@@ -69,11 +69,17 @@ ctsuite *create_ctest_suite()
 {
 	ctsuite *suite = ctsuite_new("all");
 	ctsuite_add_child_suite(suite, arrays_get_test_suite());
+	ctsuite_add_child_suite(suite, binheap_get_test_suite());
 	ctsuite_add_child_suite(suite, cstrutil_get_test_suite());
+	ctsuite_add_child_suite(suite, hashset_get_test_suite());
 	ctsuite_add_child_suite(suite, mathutil_get_test_suite());
+	ctsuite_add_child_suite(suite, minqueue_get_test_suite());
 	ctsuite_add_child_suite(suite, randutil_get_test_suite());
 	ctsuite_add_child_suite(suite, range_get_test_suite());
+	ctsuite_add_child_suite(suite, segtree_get_test_suite());
+	ctsuite_add_child_suite(suite, sort_get_test_suite());
 	ctsuite_add_child_suite(suite, stack_get_test_suite());
+	ctsuite_add_child_suite(suite, strfileread_get_test_suite());
 	return suite;
 }
 
@@ -83,21 +89,15 @@ CuSuite *create_cutest_suite()
 	CuSuite *suite = CuSuiteNew("all");
 	CuSuiteAddSuite(suite, avl_get_test_suite());
 	CuSuiteAddSuite(suite, avlmap_get_test_suite());
-	CuSuiteAddSuite(suite, binheap_get_test_suite());
 	CuSuiteAddSuite(suite, bitarray_get_test_suite());
 	CuSuiteAddSuite(suite, bitbyte_get_test_suite());
 	CuSuiteAddSuite(suite, bitvec_get_test_suite());
 	CuSuiteAddSuite(suite, bytearray_get_test_suite());
 	CuSuiteAddSuite(suite, deque_get_test_suite());
 	CuSuiteAddSuite(suite, hashmap_get_test_suite());
-	CuSuiteAddSuite(suite, hashset_get_test_suite());
-	CuSuiteAddSuite(suite, minqueue_get_test_suite());
 	CuSuiteAddSuite(suite, serialise_get_test_suite());
-	CuSuiteAddSuite(suite, segtree_get_test_suite());
-	CuSuiteAddSuite(suite, sort_get_test_suite());
 	CuSuiteAddSuite(suite, strbuf_get_test_suite());
 	CuSuiteAddSuite(suite, strview_get_test_suite());
-	CuSuiteAddSuite(suite, strfileread_get_test_suite());
 	CuSuiteAddSuite(suite, vebset_get_test_suite());
 	CuSuiteAddSuite(suite, vec_get_test_suite());
 	CuSuiteAddSuite(suite, ctest_get_test_suite());
