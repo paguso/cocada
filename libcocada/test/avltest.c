@@ -20,7 +20,7 @@
  */
 
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "avl.h"
 #include "errlog.h"
 #include "iter.h"
@@ -77,24 +77,23 @@ void print_obj_t_ref(FILE *stream, const void *ptr)
 
 
 
-void test_avl_ins(CuTest *tc)
+void test_avl_ins(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	int half_univ = 100;
 	// typed primitive values
 	avl *tree = avl_new(sizeof(int), cmp_int);
 	for (int i = 0; i < half_univ; i++) {
 		int val = half_univ + ((i % 2) ? i : -i);
 		DEBUG("Insert %d\n", val);
-		CuAssert(tc, "Failed AVL push", avl_ins_int(tree, val));
-		CuAssert(tc, "Wrongly well-succeeded AVL push", !avl_ins_int(tree, val));
+		CTASSERT_MSG(test, avl_ins_int(tree, val), "Failed AVL push");
+		CTASSERT_MSG(test, !avl_ins_int(tree, val), "Wrongly well-succeeded AVL push");
 		DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
 	DESTROY_FLAT(tree, avl);
-	memdbg_print_stats(stdout, true);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// nodes with flat objects
 	tree = avl_new(sizeof(obj_t), cmp_obj_t);
@@ -104,14 +103,14 @@ void test_avl_ins(CuTest *tc)
 		obj.key = key;
 		obj.value = (double)key;
 		DEBUG("\n\nInsert flat obj %d\n", key);
-		CuAssert(tc, "Failed AVL push", avl_ins(tree, &obj));
-		CuAssert(tc, "Wrongly well-succeeded AVL push", !avl_ins(tree, &obj));
+		CTASSERT_MSG(test, avl_ins(tree, &obj), "Failed AVL push");
+		CTASSERT_MSG(test, !avl_ins(tree, &obj), "Wrongly well-succeeded AVL push");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t));
 	DEBUG("\n\n\n");
 	DESTROY(tree, finaliser_cons(FNR(avl), finaliser_new_empty()));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// non-owned references with rawptr method
 	// NB: plain array, not a vec, since a vec may relocate its backing
@@ -125,16 +124,15 @@ void test_avl_ins(CuTest *tc)
 			.key = key, .value = (double)key
 		};
 		DEBUG("\n\nInsert non-owned obj %d\n", key);
-		CuAssert(tc, "Failed AVL push", avl_ins_rawptr(tree, (void *)&buf[i]));
-		CuAssert(tc, "Wrongly well-succeeded AVL push", !avl_ins_rawptr(tree,
-		        (void *)&buf[i]));
+		CTASSERT_MSG(test, avl_ins_rawptr(tree, (void *)&buf[i]), "Failed AVL push");
+		CTASSERT_MSG(test, !avl_ins_rawptr(tree, (void *)&buf[i]), "Wrongly well-succeeded AVL push");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	DEBUG("\n\n\n");
 	DESTROY_FLAT(tree, avl);
 	free(buf);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// owned references
 	tree = avl_new(sizeof(obj_t *), cmp_obj_t_refs);
@@ -144,37 +142,36 @@ void test_avl_ins(CuTest *tc)
 		obj->key = key;
 		obj->value = (double)key;
 		DEBUG("\n\nInsert owned obj %d\n", key);
-		CuAssert(tc, "Failed AVL push", avl_ins_rawptr(tree, obj));
-		CuAssert(tc, "Wrongly well-succeeded AVL push", !avl_ins_rawptr(tree, obj));
+		CTASSERT_MSG(test, avl_ins_rawptr(tree, obj), "Failed AVL push");
+		CTASSERT_MSG(test, !avl_ins_rawptr(tree, obj), "Wrongly well-succeeded AVL push");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	DEBUG("\n\n\n");
 	DESTROY(tree, finaliser_cons(FNR(avl), finaliser_new_ptr()));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_avl_get(CuTest *tc)
+void test_avl_get(ctest *test)
 {
 	DEBUG("AVL Get");
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	int half_univ = 100;
 	// typed primitive values
 	avl *tree = avl_new(sizeof(int), cmp_int);
 	for (int i = 0; i < half_univ; i++) {
 		int val = half_univ + ((i % 2) ? i : -i);
 		DEBUG("Get %d\n", val);
-		CuAssert(tc, "AVL get error", !avl_contains_int(tree, val));
-		CuAssert(tc, "Failed AVL push", avl_ins_int(tree, val));
-		CuAssert(tc, "AVL get error", avl_contains_int(tree, val));
+		CTASSERT_MSG(test, !avl_contains_int(tree, val), "AVL get error");
+		CTASSERT_MSG(test, avl_ins_int(tree, val), "Failed AVL push");
+		CTASSERT_MSG(test, avl_contains_int(tree, val), "AVL get error");
 		DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
 	DESTROY_FLAT(tree, avl);
-	memdbg_print_stats(stdout, true);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// nodes with flat objects
 	tree = avl_new(sizeof(obj_t), cmp_obj_t);
@@ -185,16 +182,16 @@ void test_avl_get(CuTest *tc)
 		obj.value = (double)key;
 		DEBUG("\n\nGet flat obj %d\n", key);
 		const obj_t *ans = avl_get(tree, &obj);
-		CuAssert(tc, "AVL Get Fail", ans == NULL);
-		CuAssert(tc, "Failed AVL push", avl_ins(tree, &obj));
+		CTASSERT_MSG(test, ans == NULL, "AVL Get Fail");
+		CTASSERT_MSG(test, avl_ins(tree, &obj), "Failed AVL push");
 		ans = avl_get(tree, &obj);
-		CuAssert(tc, "AVL Get Fail", cmp_obj_t(&obj, ans) == 0);
+		CTASSERT_MSG(test, cmp_obj_t(&obj, ans) == 0, "AVL Get Fail");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t));
 	DEBUG("\n\n\n");
 	DESTROY(tree, finaliser_cons(FNR(avl), finaliser_new_empty()));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// non-owned references with rawptr method
 	// NB: plain array, not a vec, since a vec may relocate its backing
@@ -209,16 +206,16 @@ void test_avl_get(CuTest *tc)
 		};
 		obj_t *obj_ref = &buf[i];
 		DEBUG("\n\nInsert non-owned obj %d\n", key);
-		CuAssert(tc, "AVL Get error", avl_get(tree, &obj_ref) == NULL);
-		CuAssert(tc, "Failed AVL push", avl_ins_rawptr(tree, obj_ref));
-		CuAssert(tc, "AVL Get error", avl_contains_rawptr(tree, obj_ref));
+		CTASSERT_MSG(test, avl_get(tree, &obj_ref) == NULL, "AVL Get error");
+		CTASSERT_MSG(test, avl_ins_rawptr(tree, obj_ref), "Failed AVL push");
+		CTASSERT_MSG(test, avl_contains_rawptr(tree, obj_ref), "AVL Get error");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	DEBUG("\n\n\n");
 	DESTROY_FLAT(tree, avl);
 	free(buf);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// owned references
 	tree = avl_new(sizeof(obj_t *), cmp_obj_t_refs);
@@ -228,60 +225,58 @@ void test_avl_get(CuTest *tc)
 		obj->key = key;
 		obj->value = (double)key;
 		DEBUG("\n\nInsert owned obj %d\n", key);
-		CuAssert(tc, "AVL Get error", avl_get(tree, &obj) == NULL);
-		CuAssert(tc, "Failed AVL push", avl_ins_rawptr(tree, obj));
-		CuAssert(tc, "AVL Get error", cmp_obj_t_refs(avl_get(tree, &obj), &obj) == 0);
+		CTASSERT_MSG(test, avl_get(tree, &obj) == NULL, "AVL Get error");
+		CTASSERT_MSG(test, avl_ins_rawptr(tree, obj), "Failed AVL push");
+		CTASSERT_MSG(test, cmp_obj_t_refs(avl_get(tree, &obj), &obj) == 0, "AVL Get error");
 		DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	DEBUG("\n\n\n");
 	DESTROY(tree, finaliser_cons(FNR(avl), finaliser_new_ptr()));
-	memdbg_print_stats(stdout, false);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_avl_remv(CuTest *tc)
+void test_avl_remv(ctest *test)
 {
 	DEBUG("AVL remove");
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	int half_univ = 10;
 	// typed primitive values
 	avl *tree = avl_new(sizeof(int), cmp_int);
 	for (int i = 0; i < half_univ; i++) {
 		int val = half_univ + ((i % 2) ? i : -i);
 		//DEBUG("Insert %d\n", val);
-		CuAssert(tc, "Failed AVL push", avl_ins_int(tree, val));
+		CTASSERT_MSG(test, avl_ins_int(tree, val), "Failed AVL push");
 		//DEBUG_ACTION(avl_print(tree, stderr, print_int));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
 	// remove non-existent value
-	CuAssert(tc, "Attempt to delete non-existent element should return false",
-	         ! avl_del_int(tree, 2 * half_univ));
+	CTASSERT_MSG(test, ! avl_del_int(tree, 2 * half_univ), "Attempt to delete non-existent element should return false");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
 	// remove leaf node
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 2));
+	CTASSERT_MSG(test, avl_del_int(tree, 2), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 4));
+	CTASSERT_MSG(test, avl_del_int(tree, 4), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 6));
+	CTASSERT_MSG(test, avl_del_int(tree, 6), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 13));
+	CTASSERT_MSG(test, avl_del_int(tree, 13), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 17));
+	CTASSERT_MSG(test, avl_del_int(tree, 17), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
-	CuAssert(tc, "Failed deletion", avl_del_int(tree, 19));
+	CTASSERT_MSG(test, avl_del_int(tree, 19), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
 	DEBUG("\n\n\n");
 	DESTROY_FLAT(tree, avl);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 	// owned references
 	tree = avl_new(sizeof(obj_t *), cmp_obj_t_refs);
@@ -291,7 +286,7 @@ void test_avl_remv(CuTest *tc)
 		obj_t *obj = NEW(obj_t);
 		obj->key = val;
 		obj->value = (double) val;
-		CuAssert(tc, "Failed AVL push", avl_ins_rawptr(tree, obj));
+		CTASSERT_MSG(test, avl_ins_rawptr(tree, obj), "Failed AVL push");
 		//DEBUG_ACTION(avl_print(tree, stderr, print_int));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
@@ -300,64 +295,62 @@ void test_avl_remv(CuTest *tc)
 	obj_t obj;
 	obj_t *probe = &obj, *dest;
 	obj.key = 2 * half_univ;
-	CuAssert(tc, "Attempt to delete non-existent element should return false",
-	         ! avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, ! avl_remv(tree, &probe, &dest), "Attempt to delete non-existent element should return false");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
 	DEBUG("\n\n\n");
 	// remove leaf node
 	probe->key = 2;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	probe->key = 4;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	probe->key = 6;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	probe->key = 13;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	probe->key = 17;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	probe->key = 10;
-	CuAssert(tc, "Failed deletion", avl_remv(tree, &probe, &dest));
+	CTASSERT_MSG(test, avl_remv(tree, &probe, &dest), "Failed deletion");
 	DEBUG_EXEC(avl_print(tree, stderr, print_obj_t_ref));
-	CuAssertIntEquals(tc, probe->key, dest->key);
+	CTASSERT_EQ_INT(test, probe->key, dest->key);
 	free(dest);
 	DEBUG("\n\n\n");
 	DESTROY(tree, finaliser_cons(FNR(avl), finaliser_new_ptr()));
-	memdbg_print_stats(stdout, true);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
 
-void test_avl_get_iter(CuTest *tc)
+void test_avl_get_iter(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	int half_univ = 10;
 	// typed primitive values
 	avl *tree = avl_new(sizeof(int), cmp_int);
 	for (int i = 0; i < half_univ; i++) {
 		int val = half_univ + ((i % 2) ? i : -i);
 		//DEBUG("Insert %d\n", val);
-		CuAssert(tc, "Failed AVL push", avl_ins_int(tree, val));
+		CTASSERT_MSG(test, avl_ins_int(tree, val), "Failed AVL push");
 		//DEBUG_EXECUTE(avl_print(tree, stderr, print_int));
 	}
 	DEBUG_EXEC(avl_print(tree, stderr, print_int));
@@ -386,13 +379,13 @@ void test_avl_get_iter(CuTest *tc)
 	}
 	avl_iter_free(it);
 	DESTROY_FLAT(tree, avl);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_avl_del(CuTest *tc)
+void test_avl_del(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 
 	// FLAT MAP
 
@@ -401,39 +394,39 @@ void test_avl_del(CuTest *tc)
 
 	for (int i = 0, step = 10; i < step * n; i += step) {
 		int key = i;
-		CuAssert(tc, "Should not contain key.", !avl_contains(tree, &key));
+		CTASSERT_MSG(test, !avl_contains(tree, &key), "Should not contain key.");
 		avl_ins(tree, &key);
-		CuAssert(tc, "Should contain key.", avl_contains(tree, &key));
+		CTASSERT_MSG(test, avl_contains(tree, &key), "Should contain key.");
 		const int *v = avl_get(tree, &key);
-		CuAssertIntEquals(tc, key, *v);
+		CTASSERT_EQ_INT(test, key, *v);
 
 	}
 
 	for (int i = 0, step = 10; i < step * n; i += step) {
 		int key = i;
 		DEBUG("\nDeleting %d\n\n", key);
-		CuAssert(tc, "Should contain key.", avl_contains(tree, &key));
+		CTASSERT_MSG(test, avl_contains(tree, &key), "Should contain key.");
 		avl_del(tree, &key);
-		CuAssert(tc, "Should not contain key.", !avl_contains(tree, &key));
+		CTASSERT_MSG(test, !avl_contains(tree, &key), "Should not contain key.");
 	}
 
 	DESTROY_FLAT(tree, avl);
 
-	if (!memdbg_is_empty()) {
-		memdbg_print_stats(stdout, true);
-		CuAssert(tc, "Memory leak!", memdbg_is_empty());
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stdout, cp);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
 	}
 
 }
 
 
-CuSuite *avl_get_test_suite()
+ctsuite *avl_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("avl");
-	SUITE_ADD_TEST(suite, test_avl_ins);
-	SUITE_ADD_TEST(suite, test_avl_get);
-	SUITE_ADD_TEST(suite, test_avl_remv);
-	SUITE_ADD_TEST(suite, test_avl_get_iter);
-	SUITE_ADD_TEST(suite, test_avl_del);
+	ctsuite *suite = ctsuite_new("avl");
+	ctsuite_add_test_from_func(suite, test_avl_ins);
+	ctsuite_add_test_from_func(suite, test_avl_get);
+	ctsuite_add_test_from_func(suite, test_avl_remv);
+	ctsuite_add_test_from_func(suite, test_avl_get_iter);
+	ctsuite_add_test_from_func(suite, test_avl_del);
 	return suite;
 }

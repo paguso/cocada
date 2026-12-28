@@ -129,12 +129,6 @@ extern void memdbg_print_stats(FILE *stream, bool print_chunks);
 
 
 /**
- * @brief Resets the memory tally.
- */
-extern void memdbg_reset();
-
-
-/**
  * @brief Returns the total memory (in bytes) accounted for in the tally.
  */
 extern size_t memdbg_total();

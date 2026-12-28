@@ -23,46 +23,46 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "errlog.h"
 #include "memdbg.h"
 #include "strview.h"
 
-void test_strview_cmp(CuTest *tc)
+void test_strview_cmp(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	strview l, r;
 	strview_init(&l, "");
 	strview_init(&r, "");
-	CuAssertTrue(tc, strview_cmp(&l, &r) == 0);
+	CTASSERT(test, strview_cmp(&l, &r) == 0);
 	strview_init(&l, "");
 	strview_init(&r, "a");
-	CuAssertTrue(tc, strview_cmp(&l, &r) < 0);
+	CTASSERT(test, strview_cmp(&l, &r) < 0);
 	strview_init(&l, "a");
 	strview_init(&r, "");
-	CuAssertTrue(tc, strview_cmp(&l, &r) > 0);
+	CTASSERT(test, strview_cmp(&l, &r) > 0);
 	strview_init(&l, "abc");
 	strview_init(&r, "abc");
-	CuAssertTrue(tc, strview_cmp(&l, &r) == 0);
+	CTASSERT(test, strview_cmp(&l, &r) == 0);
 	strview_init(&l, "abc");
 	strview_init(&r, "abd");
-	CuAssertTrue(tc, strview_cmp(&l, &r) < 0);
+	CTASSERT(test, strview_cmp(&l, &r) < 0);
 	strview_init(&l, "abd");
 	strview_init(&r, "abc");
-	CuAssertTrue(tc, strview_cmp(&l, &r) > 0);
+	CTASSERT(test, strview_cmp(&l, &r) > 0);
 	strview_init(&l, "abc");
 	strview_init(&r, "abcd");
-	CuAssertTrue(tc, strview_cmp(&l, &r) < 0);
+	CTASSERT(test, strview_cmp(&l, &r) < 0);
 	strview_init(&l, "abcd");
 	strview_init(&r, "abc");
-	CuAssertTrue(tc, strview_cmp(&l, &r) > 0);
-	CuAssertTrue(tc, memdbg_is_empty());
+	CTASSERT(test, strview_cmp(&l, &r) > 0);
+	CTASSERT(test, memdbg_is_empty_since(cp));
 }
 
-void test_strview_find_n(CuTest *tc)
+void test_strview_find_n(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	char *s = "0123012301230123012301230123012301230123"
 	          "0123012301230123012301230123012301230123"
 	          "0123012301230123012301230123012301230123";
@@ -71,48 +71,48 @@ void test_strview_find_n(CuTest *tc)
 	size_t matches[7];
 	size_t expected_pos = 1;
 	size_t n = strview_find_n(&sv, pat, strlen(pat), 7, matches);
-	CuAssertSizeTEquals(tc, 7, n);
+	CTASSERT_EQ_SIZE(test, 7, n);
 	for (size_t i = 0; i < n; i++) {
-		CuAssertSizeTEquals(tc, expected_pos, matches[i]);
+		CTASSERT_EQ_SIZE(test, expected_pos, matches[i]);
 		expected_pos += 4;
 	}
 	pat = "";
 	expected_pos = 0;
 	n = strview_find_n(&sv, pat, strlen(pat), 7,  matches);
-	CuAssertSizeTEquals(tc, 7, n);
+	CTASSERT_EQ_SIZE(test, 7, n);
 	for (size_t i = 0; i < n; i++) {
-		CuAssertSizeTEquals(tc, expected_pos, matches[i]);
+		CTASSERT_EQ_SIZE(test, expected_pos, matches[i]);
 		expected_pos += 1;
 	}
 	pat = "45678";
 	n = strview_find_n(&sv, pat, strlen(pat), 7,  matches);
-	CuAssertSizeTEquals(tc, 0, n);
+	CTASSERT_EQ_SIZE(test, 0, n);
 	pat = s;
 	n = strview_find_n(&sv, pat, strlen(pat), 7,  matches);
-	CuAssertSizeTEquals(tc, 1, n);
-	CuAssertSizeTEquals(tc, 0, matches[0]);
-	if (!memdbg_is_empty()) {
-		DEBUG_EXEC(memdbg_print_stats(stdout, true));
+	CTASSERT_EQ_SIZE(test, 1, n);
+	CTASSERT_EQ_SIZE(test, 0, matches[0]);
+	if (!memdbg_is_empty_since(cp)) {
+		DEBUG_EXEC(memdbg_print_since(stdout, cp));
 	}
-	CuAssert(tc, "Memory leak", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 
 
-void test_strview_split(CuTest *tc)
+void test_strview_split(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	char *str = "The quick brown fox jumps over the lazy dog";
 	char *tokens[] =  {"The","quick","brown","fox","jumps","over","the","lazy","dog"};
 	char *sep = " ";
 	size_t sep_len = strlen(sep);
 	size_t len = strlen(str);
 	strview sview = strview_build(str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	strview_iter *iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens[i]));
 	}
 	strview_iter_free(iter);
 
@@ -122,12 +122,12 @@ void test_strview_split(CuTest *tc)
 	sep = "__";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens2[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens2[i]));
 	}
 	strview_iter_free(iter);
 
@@ -137,12 +137,12 @@ void test_strview_split(CuTest *tc)
 	sep = "_";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens3[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens3[i]));
 	}
 	strview_iter_free(iter);
 
@@ -152,12 +152,12 @@ void test_strview_split(CuTest *tc)
 	sep = "_";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens4[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens4[i]));
 	}
 	strview_iter_free(iter);
 
@@ -167,12 +167,12 @@ void test_strview_split(CuTest *tc)
 	sep = "_";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens5[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens5[i]));
 	}
 	strview_iter_free(iter);
 
@@ -182,12 +182,12 @@ void test_strview_split(CuTest *tc)
 	sep = "__";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens6[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens6[i]));
 	}
 	strview_iter_free(iter);
 
@@ -197,24 +197,24 @@ void test_strview_split(CuTest *tc)
 	sep = "__";
 	sep_len = strlen(sep);
 	strview_init(&sview, str);
-	CuAssertSizeTEquals(tc, len, strview_len(&sview));
+	CTASSERT_EQ_SIZE(test, len, strview_len(&sview));
 	iter = strview_split(&sview, sep);
 	for (int i = 0; strview_iter_has_next(iter); i++) {
 		strview tok = strview_iter_next(iter);
 		printf("tok = %"SVFMT" (len = %zu)\n", SVPRT(tok), tok.len);
-		CuAssertTrue(tc, strview_eq_cstr(&tok, tokens7[i]));
+		CTASSERT(test, strview_eq_cstr(&tok, tokens7[i]));
 	}
 	strview_iter_free(iter);
 
-	CuAssert(tc, "Memory Leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory Leak.");
 }
 
 
-CuSuite *strview_get_test_suite()
+ctsuite *strview_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("strview");
-	SUITE_ADD_TEST(suite, test_strview_cmp);
-	SUITE_ADD_TEST(suite, test_strview_find_n);
-	SUITE_ADD_TEST(suite, test_strview_split);
+	ctsuite *suite = ctsuite_new("strview");
+	ctsuite_add_test_from_func(suite, test_strview_cmp);
+	ctsuite_add_test_from_func(suite, test_strview_find_n);
+	ctsuite_add_test_from_func(suite, test_strview_split);
 	return suite;
 }

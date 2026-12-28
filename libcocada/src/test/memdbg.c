@@ -299,19 +299,6 @@ void memdbg_print_stats(FILE *stream, bool print_chunks)
 }
 
 
-void memdbg_reset()
-{
-	assert(false);
-	tally.count = 0;
-	tally.cap = 0;
-	tally.nact = 0;
-	tally.total = 0;
-	tally.ndel = 0;
-	free(tally.data);
-	tally.data = NULL;
-}
-
-
 size_t memdbg_total()
 {
 	return tally.total;

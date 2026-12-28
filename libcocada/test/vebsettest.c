@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 #include "errlog.h"
 #include "memdbg.h"
 #include "vebset.h"
@@ -31,222 +31,222 @@
 #include "vec.h"
 #include "order.h"
 
-void vebset_test_add(CuTest *tc)
+void vebset_test_add(ctest *test)
 {
-    memdbg_reset();
-    rand_reset(123);
-    setbuf(stdout, NULL);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	rand_reset(123);
+	setbuf(stdout, NULL);
 
-    uint n = 10000;
-    vec *vec_vals = vec_new_uint32_t();
-    for (uint i = 0; i < n; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        vec_push_uint32_t(vec_vals, x);
-    }
-    vec_qsort(vec_vals, cmp_uint32_t);
-    vec_ins_uint32_t(vec_vals, 0, 0);
-    vec_push_uint32_t(vec_vals,  UINT32_MAX);
+	uint n = 10000;
+	vec *vec_vals = vec_new_uint32_t();
+	for (uint i = 0; i < n; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		vec_push_uint32_t(vec_vals, x);
+	}
+	vec_qsort(vec_vals, cmp_uint32_t);
+	vec_ins_uint32_t(vec_vals, 0, 0);
+	vec_push_uint32_t(vec_vals,  UINT32_MAX);
 
-    vebset *vset = vebset_new();
-    for (size_t i = 0; i < vec_len(vec_vals); i++) {
-        uint32_t x = vec_get_uint32_t(vec_vals, i);
-        CuAssert(tc, "vset contains non-added element", !vebset_contains(vset, x));
-        vebset_add(vset, x);
-        CuAssert(tc, "vset does not contain added element", vebset_contains(vset, x));
-        if (i > 0) {
-            uint32_t prev_x = vec_get_uint32_t(vec_vals, i - 1);
-            for (uint32_t y = prev_x + 1; y < x - ((x - prev_x) / 2);
-                    y += ((x - prev_x) / 2)) {
-                if (vebset_contains(vset, y)) {
-                    CuAssert(tc, "vset contains non-added element", !vebset_contains(vset, y));
-                }
-            }
-        }
-    }
+	vebset *vset = vebset_new();
+	for (size_t i = 0; i < vec_len(vec_vals); i++) {
+		uint32_t x = vec_get_uint32_t(vec_vals, i);
+		CTASSERT_MSG(test, !vebset_contains(vset, x), "vset contains non-added element");
+		vebset_add(vset, x);
+		CTASSERT_MSG(test, vebset_contains(vset, x), "vset does not contain added element");
+		if (i > 0) {
+			uint32_t prev_x = vec_get_uint32_t(vec_vals, i - 1);
+			for (uint32_t y = prev_x + 1; y < x - ((x - prev_x) / 2);
+			        y += ((x - prev_x) / 2)) {
+				if (vebset_contains(vset, y)) {
+					CTASSERT_MSG(test, !vebset_contains(vset, y), "vset contains non-added element");
+				}
+			}
+		}
+	}
 
-    DESTROY_FLAT(vec_vals, vec);
-    vebset_free(vset);
-    if (!memdbg_is_empty()) {
-        //memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	DESTROY_FLAT(vec_vals, vec);
+	vebset_free(vset);
+	if (!memdbg_is_empty_since(cp)) {
+		//memdbg_print_stats(stdout, true);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 }
 
 
-void vebset_test_del(CuTest *tc)
+void vebset_test_del(ctest *test)
 {
-    memdbg_reset();
-    rand_reset(123);
-    setbuf(stdout, NULL);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	rand_reset(123);
+	setbuf(stdout, NULL);
 
-    uint n = 10000;
-    vec *vec_vals = vec_new_uint32_t();
-    for (uint i = 0; i < n; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        vec_push_uint32_t(vec_vals, x);
-    }
-    vec_push_uint32_t(vec_vals, 0);
-    vec_push_uint32_t(vec_vals,  UINT32_MAX);
+	uint n = 10000;
+	vec *vec_vals = vec_new_uint32_t();
+	for (uint i = 0; i < n; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		vec_push_uint32_t(vec_vals, x);
+	}
+	vec_push_uint32_t(vec_vals, 0);
+	vec_push_uint32_t(vec_vals,  UINT32_MAX);
 
-    vebset *vset = vebset_new();
-    size_t size = 0;
-    for (size_t i = 0; i < vec_len(vec_vals); i++) {
-        uint32_t x = vec_get_uint32_t(vec_vals, i);
-        size += vebset_add(vset, x);
-    }
+	vebset *vset = vebset_new();
+	size_t size = 0;
+	for (size_t i = 0; i < vec_len(vec_vals); i++) {
+		uint32_t x = vec_get_uint32_t(vec_vals, i);
+		size += vebset_add(vset, x);
+	}
 
-    for (size_t i = 0; i < vec_len(vec_vals); i++) {
-        uint32_t x = vec_get_uint32_t(vec_vals, i);
-        bool has = vebset_contains(vset, x);
-        bool del = vebset_del(vset, x);
-        CuAssert(tc, "Wrong deletion result", has == del);
-        size -= del;
-    }
-    CuAssertSizeTEquals(tc, 0, size);
+	for (size_t i = 0; i < vec_len(vec_vals); i++) {
+		uint32_t x = vec_get_uint32_t(vec_vals, i);
+		bool has = vebset_contains(vset, x);
+		bool del = vebset_del(vset, x);
+		CTASSERT_MSG(test, has == del, "Wrong deletion result");
+		size -= del;
+	}
+	CTASSERT_EQ_SIZE(test, 0, size);
 
-    for (size_t i = 0; i < 100; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        bool del = vebset_del(vset, x);
-        CuAssert(tc, "Wrong deletion result", !del);
-    }
-    CuAssertSizeTEquals(tc, 0, size);
+	for (size_t i = 0; i < 100; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		bool del = vebset_del(vset, x);
+		CTASSERT_MSG(test, !del, "Wrong deletion result");
+	}
+	CTASSERT_EQ_SIZE(test, 0, size);
 
 
-    DESTROY_FLAT(vec_vals, vec);
-    vebset_free(vset);
-    if (!memdbg_is_empty()) {
-        //memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	DESTROY_FLAT(vec_vals, vec);
+	vebset_free(vset);
+	if (!memdbg_is_empty_since(cp)) {
+		//memdbg_print_stats(stdout, true);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 }
 
 
-void vebset_test_succ(CuTest *tc)
+void vebset_test_succ(ctest *test)
 {
-    memdbg_reset();
-    rand_reset(123);
-    setbuf(stdout, NULL);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	rand_reset(123);
+	setbuf(stdout, NULL);
 
-    uint n = 1000;
-    vec *vec_vals = vec_new_uint32_t();
-    vebset *vset = vebset_new();
+	uint n = 1000;
+	vec *vec_vals = vec_new_uint32_t();
+	vebset *vset = vebset_new();
 
-    for (uint i = 0; i < n; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        vec_push_uint32_t(vec_vals, x);
-        vebset_add(vset, x);
-    }
-    vec_qsort(vec_vals, cmp_uint32_t);
+	for (uint i = 0; i < n; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		vec_push_uint32_t(vec_vals, x);
+		vebset_add(vset, x);
+	}
+	vec_qsort(vec_vals, cmp_uint32_t);
 
-    size_t i = 0;
-    while ( i < vec_len(vec_vals) ) {
-        uint32_t x = vec_get_uint32_t(vec_vals, i);
-        int64_t succ = vebset_succ(vset, x);
-        int64_t exp_succ;
-        while (i < vec_len(vec_vals)
-                && (exp_succ = vec_get_uint32_t(vec_vals, i)) == x) {
-            i++;
-        }
-        if (i == vec_len(vec_vals)) {
-            exp_succ = ((int64_t)1 << 32);
-        }
-        if (succ != exp_succ)
-            CuAssert(tc, "Wrong successor", exp_succ == succ);
-        if (x + 1 < succ) {
-            succ = vebset_succ(vset, x + 1);
-            CuAssert(tc, "Wrong successor", exp_succ == succ);
-        }
-    }
+	size_t i = 0;
+	while ( i < vec_len(vec_vals) ) {
+		uint32_t x = vec_get_uint32_t(vec_vals, i);
+		int64_t succ = vebset_succ(vset, x);
+		int64_t exp_succ;
+		while (i < vec_len(vec_vals)
+		        && (exp_succ = vec_get_uint32_t(vec_vals, i)) == x) {
+			i++;
+		}
+		if (i == vec_len(vec_vals)) {
+			exp_succ = ((int64_t)1 << 32);
+		}
+		if (succ != exp_succ)
+			CTASSERT_MSG(test, exp_succ == succ, "Wrong successor");
+		if (x + 1 < succ) {
+			succ = vebset_succ(vset, x + 1);
+			CTASSERT_MSG(test, exp_succ == succ, "Wrong successor");
+		}
+	}
 
-    DESTROY_FLAT(vec_vals, vec);
-    vebset_free(vset);
-    if (!memdbg_is_empty()) {
-        memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	DESTROY_FLAT(vec_vals, vec);
+	vebset_free(vset);
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stdout, cp);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 }
 
 
-void vebset_test_pred(CuTest *tc)
+void vebset_test_pred(ctest *test)
 {
-    memdbg_reset();
-    rand_reset(123);
-    setbuf(stdout, NULL);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	rand_reset(123);
+	setbuf(stdout, NULL);
 
-    uint n = 1000;
-    vec *vec_vals = vec_new_uint32_t();
-    vebset *vset = vebset_new();
+	uint n = 1000;
+	vec *vec_vals = vec_new_uint32_t();
+	vebset *vset = vebset_new();
 
-    for (uint i = 0; i < n; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        vec_push_uint32_t(vec_vals, x);
-        vebset_add(vset, x);
-    }
-    vec_qsort(vec_vals, cmp_uint32_t);
+	for (uint i = 0; i < n; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		vec_push_uint32_t(vec_vals, x);
+		vebset_add(vset, x);
+	}
+	vec_qsort(vec_vals, cmp_uint32_t);
 
-    int64_t i = vec_len(vec_vals) - 1;
-    while ( i > 0 ) {
-        uint32_t x = vec_get_uint32_t(vec_vals, i);
-        int64_t exp_pred;
-        while (i >= 0 && (exp_pred = vec_get_uint32_t(vec_vals, i)) == x) {
-            i--;
-        }
-        if (i < 0) {
-            exp_pred = -1;
-        }
-        //DEBUG("\n\n computing pred(%u)\n", x);
-        int64_t pred = vebset_pred(vset, x);
-        if (pred != exp_pred)
-            CuAssert(tc, "Wrong successor", exp_pred == pred);
-        if (pred < x - 1) {
-            pred = vebset_pred(vset, x - 1);
-            if (pred != exp_pred)
-                CuAssert(tc, "Wrong successor", exp_pred == pred);
-        }
-    }
+	int64_t i = vec_len(vec_vals) - 1;
+	while ( i > 0 ) {
+		uint32_t x = vec_get_uint32_t(vec_vals, i);
+		int64_t exp_pred;
+		while (i >= 0 && (exp_pred = vec_get_uint32_t(vec_vals, i)) == x) {
+			i--;
+		}
+		if (i < 0) {
+			exp_pred = -1;
+		}
+		//DEBUG("\n\n computing pred(%u)\n", x);
+		int64_t pred = vebset_pred(vset, x);
+		if (pred != exp_pred)
+			CTASSERT_MSG(test, exp_pred == pred, "Wrong successor");
+		if (pred < x - 1) {
+			pred = vebset_pred(vset, x - 1);
+			if (pred != exp_pred)
+				CTASSERT_MSG(test, exp_pred == pred, "Wrong successor");
+		}
+	}
 
-    DESTROY_FLAT(vec_vals, vec);
-    vebset_free(vset);
-    if (!memdbg_is_empty()) {
-        //memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	DESTROY_FLAT(vec_vals, vec);
+	vebset_free(vset);
+	if (!memdbg_is_empty_since(cp)) {
+		//memdbg_print_stats(stdout, true);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 }
 
 
-void vebset_test_memory(CuTest *tc)
+void vebset_test_memory(ctest *test)
 {
-    memdbg_reset();
-    rand_reset(123);
-    setbuf(stdout, NULL);
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
+	rand_reset(123);
+	setbuf(stdout, NULL);
 
-    uint n = 40000;
-    vebset *vset = vebset_new();
-    size_t size = 0;
-    for (uint i = 0; i < n; i++) {
-        uint32_t x = rand_next() % UINT32_MAX;
-        size += vebset_add(vset, x);
-        if (size % 1000 == 0) {
-            DEBUG("size=%zu \t\tmemory=%zu\n", size, memdbg_total());
-        }
-    }
+	uint n = 40000;
+	vebset *vset = vebset_new();
+	size_t size = 0;
+	for (uint i = 0; i < n; i++) {
+		uint32_t x = rand_next() % UINT32_MAX;
+		size += vebset_add(vset, x);
+		if (size % 1000 == 0) {
+			DEBUG("size=%zu \t\tmemory=%zu\n", size, memdbg_total());
+		}
+	}
 
-    vebset_free(vset);
-    if (!memdbg_is_empty()) {
-        //memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	vebset_free(vset);
+	if (!memdbg_is_empty_since(cp)) {
+		//memdbg_print_stats(stdout, true);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 }
 
 
-CuSuite *vebset_get_test_suite()
+ctsuite *vebset_get_test_suite()
 {
-    CuSuite *suite = CuSuiteNew("vebset");
-    SUITE_ADD_TEST(suite, vebset_test_add);
-    SUITE_ADD_TEST(suite, vebset_test_del);
-    SUITE_ADD_TEST(suite, vebset_test_succ);
-    SUITE_ADD_TEST(suite, vebset_test_pred);
-    SUITE_ADD_TEST(suite, vebset_test_memory);
-    return suite;
+	ctsuite *suite = ctsuite_new("vebset");
+	ctsuite_add_test_from_func(suite, vebset_test_add);
+	ctsuite_add_test_from_func(suite, vebset_test_del);
+	ctsuite_add_test_from_func(suite, vebset_test_succ);
+	ctsuite_add_test_from_func(suite, vebset_test_pred);
+	ctsuite_add_test_from_func(suite, vebset_test_memory);
+	return suite;
 
 }

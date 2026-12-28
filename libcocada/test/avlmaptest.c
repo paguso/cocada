@@ -19,7 +19,7 @@
  *
  */
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "avlmap.h"
 #include "errlog.h"
@@ -28,159 +28,159 @@
 #include "order.h"
 
 typedef struct {
-    int key;
+	int key;
 } testkey_t;
 
 typedef struct {
-    double val;
+	double val;
 } testval_t;
 
 int cmp_testkey_t(const void *left, const void *right)
 {
-    return cmp_int(left, right);
+	return cmp_int(left, right);
 }
 
 int cmp_testkey_ptr_t(const void *left, const void *right)
 {
-    return cmp_int(*(const void **)left, *(const void **)right);
+	return cmp_int(*(const void **)left, *(const void **)right);
 }
 
 
-void avlmap_test_ins(CuTest *tc)
+void avlmap_test_ins(ctest *test)
 {
-    memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 
-    // FLAT MAP
+	// FLAT MAP
 
-    avlmap *map = avlmap_new(sizeof(testkey_t), sizeof(testval_t), cmp_testkey_t);
-    size_t n = 100;
+	avlmap *map = avlmap_new(sizeof(testkey_t), sizeof(testval_t), cmp_testkey_t);
+	size_t n = 100;
 
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        testkey_t key = {.key = i};
-        testval_t val = {.val = (double)i};
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &key));
-        avlmap_ins(map, &key, &val);
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &key));
-        const testval_t *v = avlmap_get(map, &key);
-        CuAssertDblEquals(tc, val.val, v->val, 0.1);
-    }
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		testkey_t key = {.key = i};
+		testval_t val = {.val = (double)i};
+		CTASSERT_MSG(test, !avlmap_contains(map, &key), "Should not contain key.");
+		avlmap_ins(map, &key, &val);
+		CTASSERT_MSG(test, avlmap_contains(map, &key), "Should contain key.");
+		const testval_t *v = avlmap_get(map, &key);
+		CTASSERT_EQ_DOUBLE_TOL(test, val.val, v->val, 0.1, 0);
+	}
 
-    DESTROY_FLAT(map, avlmap);
+	DESTROY_FLAT(map, avlmap);
 
-    // store pointers to objects
+	// store pointers to objects
 
-    map = avlmap_new(sizeof(testkey_t *), sizeof(testval_t *), cmp_testkey_ptr_t);
+	map = avlmap_new(sizeof(testkey_t *), sizeof(testval_t *), cmp_testkey_ptr_t);
 
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        testkey_t *key = NEW(testkey_t);
-        key->key = i;
-        testval_t *val = NEW(testval_t);
-        val->val = (double)i;
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &key));
-        avlmap_ins(map, &key, &val);
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &key));
-        testval_t **v = (testval_t **)avlmap_get(map, &key);
-        CuAssertDblEquals(tc, val->val, (*v)->val, 0.1);
-    }
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		testkey_t *key = NEW(testkey_t);
+		key->key = i;
+		testval_t *val = NEW(testval_t);
+		val->val = (double)i;
+		CTASSERT_MSG(test, !avlmap_contains(map, &key), "Should not contain key.");
+		avlmap_ins(map, &key, &val);
+		CTASSERT_MSG(test, avlmap_contains(map, &key), "Should contain key.");
+		testval_t **v = (testval_t **)avlmap_get(map, &key);
+		CTASSERT_EQ_DOUBLE_TOL(test, val->val, (*v)->val, 0.1, 0);
+	}
 
-    DESTROY(map, finaliser_cons(finaliser_cons(FNR(avlmap), finaliser_new_ptr()),
-                                finaliser_new_ptr()));
+	DESTROY(map, finaliser_cons(finaliser_cons(FNR(avlmap), finaliser_new_ptr()),
+	                            finaliser_new_ptr()));
 
 
-    if (!memdbg_is_empty()) {
-        memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stdout, cp);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 
 }
 
 
 void prt_map_entry(FILE *stream, void *entry)
 {
-    int **k = entry;
-    double **v = (void *)((byte_t *)entry + sizeof(int *));
-    fprintf(stream, "[KEY=%d VAL=%lf]", **k, **v);
+	int **k = entry;
+	double **v = (void *)((byte_t *)entry + sizeof(int *));
+	fprintf(stream, "[KEY=%d VAL=%lf]", **k, **v);
 }
 
-void avlmap_test_del(CuTest *tc)
+void avlmap_test_del(ctest *test)
 {
-    memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 
-    // FLAT MAP
+	// FLAT MAP
 
-    avlmap *map = avlmap_new(sizeof(testkey_t), sizeof(testval_t), cmp_testkey_t);
-    size_t n = 100;
+	avlmap *map = avlmap_new(sizeof(testkey_t), sizeof(testval_t), cmp_testkey_t);
+	size_t n = 100;
 
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        testkey_t key = {.key = i};
-        testval_t val = {.val = (double)i};
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &key));
-        avlmap_ins(map, &key, &val);
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &key));
-        const testval_t *v = avlmap_get(map, &key);
-        CuAssertDblEquals(tc, val.val, v->val, 0.1);
-    }
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		testkey_t key = {.key = i};
+		testval_t val = {.val = (double)i};
+		CTASSERT_MSG(test, !avlmap_contains(map, &key), "Should not contain key.");
+		avlmap_ins(map, &key, &val);
+		CTASSERT_MSG(test, avlmap_contains(map, &key), "Should contain key.");
+		const testval_t *v = avlmap_get(map, &key);
+		CTASSERT_EQ_DOUBLE_TOL(test, val.val, v->val, 0.1, 0);
+	}
 
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        testkey_t key = {.key = i};
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &key));
-        avlmap_del(map, &key);
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &key));
-    }
-    CuAssertSizeTEquals(tc, 0, avlmap_size(map));
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		testkey_t key = {.key = i};
+		CTASSERT_MSG(test, avlmap_contains(map, &key), "Should contain key.");
+		avlmap_del(map, &key);
+		CTASSERT_MSG(test, !avlmap_contains(map, &key), "Should not contain key.");
+	}
+	CTASSERT_EQ_SIZE(test, 0, avlmap_size(map));
 
-    DESTROY_FLAT(map, avlmap);
+	DESTROY_FLAT(map, avlmap);
 
-    // store pointers to objects
+	// store pointers to objects
 
-    map = avlmap_new(sizeof(testkey_t *), sizeof(testval_t *), cmp_testkey_ptr_t);
+	map = avlmap_new(sizeof(testkey_t *), sizeof(testval_t *), cmp_testkey_ptr_t);
 
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        testkey_t *key = NEW(testkey_t);
-        key->key = i;
-        testval_t *val = NEW(testval_t);
-        val->val = (double)i;
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &key));
-        avlmap_ins(map, &key, &val);
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &key));
-        testval_t **v = (testval_t **)avlmap_get(map, &key);
-        CuAssertDblEquals(tc, val->val, (*v)->val, 0.1);
-    }
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		testkey_t *key = NEW(testkey_t);
+		key->key = i;
+		testval_t *val = NEW(testval_t);
+		val->val = (double)i;
+		CTASSERT_MSG(test, !avlmap_contains(map, &key), "Should not contain key.");
+		avlmap_ins(map, &key, &val);
+		CTASSERT_MSG(test, avlmap_contains(map, &key), "Should contain key.");
+		testval_t **v = (testval_t **)avlmap_get(map, &key);
+		CTASSERT_EQ_DOUBLE_TOL(test, val->val, (*v)->val, 0.1, 0);
+	}
 
-    testkey_t *probekey = NEW(testkey_t);
-    for (int i = 0, step = 10; i < step * n; i += step) {
-        probekey->key = i;
-        CuAssert(tc, "Should contain key.", avlmap_contains(map, &probekey));
-        testkey_t *key;
-        testval_t *val;
-        avlmap_remv(map, &probekey, &key, &val);
-        CuAssert(tc, "Should not contain key.", !avlmap_contains(map, &probekey));
-        CuAssertDblEquals(tc, (double)(key->key), val->val, 0.1);
-        free(key);
-        free(val);
-    }
-    CuAssertSizeTEquals(tc, 0, avlmap_size(map));
-    free(probekey);
-
-
-    DESTROY(map, finaliser_cons(finaliser_cons(FNR(avlmap), finaliser_new_ptr()),
-                                finaliser_new_ptr()));
+	testkey_t *probekey = NEW(testkey_t);
+	for (int i = 0, step = 10; i < step * n; i += step) {
+		probekey->key = i;
+		CTASSERT_MSG(test, avlmap_contains(map, &probekey), "Should contain key.");
+		testkey_t *key;
+		testval_t *val;
+		avlmap_remv(map, &probekey, &key, &val);
+		CTASSERT_MSG(test, !avlmap_contains(map, &probekey), "Should not contain key.");
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)(key->key), val->val, 0.1, 0);
+		free(key);
+		free(val);
+	}
+	CTASSERT_EQ_SIZE(test, 0, avlmap_size(map));
+	free(probekey);
 
 
-    if (!memdbg_is_empty()) {
-        memdbg_print_stats(stdout, true);
-        CuAssert(tc, "Memory leak!", memdbg_is_empty());
-    }
+	DESTROY(map, finaliser_cons(finaliser_cons(FNR(avlmap), finaliser_new_ptr()),
+	                            finaliser_new_ptr()));
+
+
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stdout, cp);
+		CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak!");
+	}
 
 }
 
 
-CuSuite *avlmap_get_test_suite()
+ctsuite *avlmap_get_test_suite()
 {
-    CuSuite *suite = CuSuiteNew("avlmap");
+	ctsuite *suite = ctsuite_new("avlmap");
 
-    SUITE_ADD_TEST(suite, avlmap_test_ins);
-    SUITE_ADD_TEST(suite, avlmap_test_del);
+	ctsuite_add_test_from_func(suite, avlmap_test_ins);
+	ctsuite_add_test_from_func(suite, avlmap_test_del);
 
-    return suite;
+	return suite;
 }

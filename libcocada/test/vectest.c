@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "CuTest.h"
+#include "ctest.h"
 
 #include "arrays.h"
 #include "cstrutil.h"
@@ -35,77 +35,77 @@
 #include "vec.h"
 #include "time.h"
 
-void test_vec_new(CuTest *tc)
+void test_vec_new(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	vec *v = vec_new_with_capacity(sizeof(int), 10);
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_app(CuTest *tc)
+void test_vec_app(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(short));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 0; i < len; i++) {
 		short d = i;
 		vec_push(v, &d);
-		CuAssertSizeTEquals(tc, i + 1, vec_len(v));
+		CTASSERT_EQ_SIZE(test, i + 1, vec_len(v));
 	}
 
 	for (size_t i = 0; i < len; i++) {
 		const short *d;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%d\n",i,*d);
-		CuAssertIntEquals(tc, (int)i, *d);
+		CTASSERT_EQ_INT(test, (int)i, *d);
 	}
 
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_get_cpy(CuTest *tc)
+void test_vec_get_cpy(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(double));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 0; i < len; i++) {
 		double d = i;
 		vec_push(v, &d);
-		CuAssertSizeTEquals(tc, i + 1, vec_len(v));
+		CTASSERT_EQ_SIZE(test, i + 1, vec_len(v));
 	}
 
 	for (size_t i = 0; i < len; i++) {
 		double d;
 		vec_get_cpy(v, i, &d);
 		//printf("get da[%zu]=%f\n",i,d);
-		CuAssertDblEquals(tc, (double)i, d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)i, d, 0.2, 0);
 	}
 
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
 
-void test_vec_set(CuTest *tc)
+void test_vec_set(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(int));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (int i = 0; i < len; i++) {
 		vec_push(v, &i);
-		CuAssertSizeTEquals(tc, i + 1, vec_len(v));
+		CTASSERT_EQ_SIZE(test, i + 1, vec_len(v));
 	}
 
 	for (int i = 1; i < len; i += 2) {
@@ -117,20 +117,20 @@ void test_vec_set(CuTest *tc)
 		const int *d ;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%d\n",i,*d);
-		CuAssertIntEquals(tc, (i % 2) ? -i : i, *d);
+		CTASSERT_EQ_INT(test, (i % 2) ? -i : i, *d);
 	}
 
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_ins(CuTest *tc)
+void test_vec_ins(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 110;
 	vec *v = vec_new(sizeof(double *));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 1; i < len; i += 2) {
 		double d = i;
@@ -144,20 +144,20 @@ void test_vec_ins(CuTest *tc)
 		const double *d;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%f\n",i,*d);
-		CuAssertDblEquals(tc, (double)i, *d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)i, *d, 0.2, 0);
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
 
-void test_vec_del(CuTest *tc)
+void test_vec_del(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(double *));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 0; i < len; i++) {
 		double d = i;
@@ -167,25 +167,25 @@ void test_vec_del(CuTest *tc)
 		double d;
 		vec_pop(v, i, &d);
 		//printf(">deleted da[%zu]=%f\n",i,d);
-		CuAssertDblEquals(tc, (double)2 * i, d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)2 * i, d, 0.2, 0);
 	}
 	for (size_t i = 0; i < vec_len(v); i++) {
 		const double *d;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%f\n",i,*d);
-		CuAssertDblEquals(tc, (double)(2 * i) + 1.0, *d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)(2 * i) + 1.0, *d, 0.2, 0);
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_swap(CuTest *tc)
+void test_vec_swap(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(double *));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 0; i < len; i++) {
 		double d = i;
@@ -198,19 +198,19 @@ void test_vec_swap(CuTest *tc)
 		const double *d;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%f\n",i,*d);
-		CuAssertDblEquals(tc, (double)(len - 1 - i), *d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)(len - 1 - i), *d, 0.2, 0);
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_reverse(CuTest *tc)
+void test_vec_reverse(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t len = 100;
 	vec *v = vec_new(sizeof(double *));
-	CuAssertSizeTEquals(tc, 0, vec_len(v));
+	CTASSERT_EQ_SIZE(test, 0, vec_len(v));
 
 	for (size_t i = 0; i < len; i++) {
 		double d = i;
@@ -222,23 +222,23 @@ void test_vec_reverse(CuTest *tc)
 		const double *d;
 		d = vec_get(v, i);
 		//printf("get da[%zu]=%f\n",i,*d);
-		CuAssertDblEquals(tc, (double)(len - 1 - i), *d, 0.2);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)(len - 1 - i), *d, 0.2, 0);
 	}
 
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
 
-void test_vec_iter(CuTest *tc)
+void test_vec_iter(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	vec *v = vec_new(sizeof(int));
 
 	vec_iter *it = vec_get_iter(v);
 	FOREACH_IN_ITER(j, int, vec_iter_as_iter(it)) {
-		CuFail(tc, "Vector has no element to iterate.");
+		CTFAIL_MSG(test, "Vector has no element to iterate.");
 	}
 	FREE(it);
 
@@ -250,7 +250,7 @@ void test_vec_iter(CuTest *tc)
 	it = vec_get_iter(v);
 	FOREACH_IN_ITER(j, int, vec_iter_as_iter(it)) {
 		//printf("Iterator[%d]==%d\n", i, *j);
-		CuAssertIntEquals(tc, i, *j);
+		CTASSERT_EQ_INT(test, i, *j);
 		i++;
 	}
 	FREE(it);
@@ -266,12 +266,12 @@ void test_vec_iter(CuTest *tc)
 	it = vec_get_iter(v);
 	FOREACH_IN_ITER(j, char *, vec_iter_as_iter(it)) {
 		//printf("Iterator[%d]==%s\n", i, *j);
-		CuAssertStrEquals(tc, strings[i], *j);
+		CTASSERT_EQ_CSTR(test, strings[i], *j);
 		i++;
 	}
 	FREE(it);
 	DESTROY(v, finaliser_cons(FNR(vec), finaliser_new_ptr()));
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
@@ -298,9 +298,9 @@ static int triple_cmp(const void *p1, const void *p2)
 }
 
 
-void test_vec_radixsort(CuTest *tc)
+void test_vec_radixsort(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t max_key = 3;
 	vec *v;
 	v = vec_new(sizeof(triple));
@@ -336,16 +336,16 @@ void test_vec_radixsort(CuTest *tc)
 	for (size_t i = 0; i < vec_len(v) - 1; i++) {
 		triple *p = (triple *)vec_get(v, i);
 		triple *q = (triple *)vec_get(v, i + 1);
-		CuAssertIntEquals(tc, -1, triple_cmp(p, q));
+		CTASSERT_EQ_INT(test, -1, triple_cmp(p, q));
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_qsort(CuTest *tc)
+void test_vec_qsort(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t max_key = 10000;
 	triple *arr = ARR_NEW(triple, max_key);
 	for (size_t i = 0; i < max_key; i++) {
@@ -365,20 +365,20 @@ void test_vec_qsort(CuTest *tc)
 	for (size_t i = 0; i < vec_len(v) - 1; i++) {
 		triple *p = (triple *)vec_get(v, i);
 		triple *q = (triple *)vec_get(v, i + 1);
-		CuAssertIntEquals(tc, -1, triple_cmp(p, q));
+		CTASSERT_EQ_INT(test, -1, triple_cmp(p, q));
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
 
-void test_vec_bsearch(CuTest *tc)
+void test_vec_bsearch(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	vec *v = vec_new(sizeof(int));
 	int maxval = 100;
-	CuAssertIntEquals(tc, 0, (int)vec_bsearch(v, &maxval, cmp_int));
+	CTASSERT_EQ_INT(test, 0, (int)vec_bsearch(v, &maxval, cmp_int));
 	for (int i = 0; i < maxval; i += 2) {
 		for (int j = 0; j < i; j++) {
 			vec_push_int(v, i);
@@ -387,10 +387,10 @@ void test_vec_bsearch(CuTest *tc)
 	for (int i = 0; i < maxval; i++) {
 		size_t pos = vec_bsearch(v, &i, cmp_int);
 		size_t exp_pos = (i > 0 && IS_EVEN(i)) ? ((i / 2) * ((i / 2) - 1)) : vec_len(v);
-		CuAssertIntEquals(tc, exp_pos, pos);
+		CTASSERT_EQ_INT(test, exp_pos, pos);
 	}
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
@@ -400,9 +400,9 @@ typedef struct _vecobj {
 	double d;
 } vobj;
 
-void test_vec_free(CuTest *tc)
+void test_vec_free(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t n = 10;
 	vec *v = vec_new(sizeof(vec *));
 	for (size_t i = 0; i < n; i++) {
@@ -413,19 +413,19 @@ void test_vec_free(CuTest *tc)
 			e->d = (double)i;
 			vec_push(c, &e);
 		}
-		CuAssertSizeTEquals(tc, i, vec_len(c));
+		CTASSERT_EQ_SIZE(test, i, vec_len(c));
 		vec_push(v, &c);
 	}
-	CuAssertSizeTEquals(tc, n, vec_len(v));
+	CTASSERT_EQ_SIZE(test, n, vec_len(v));
 	DESTROY(v,  finaliser_cons(FNR(vec), finaliser_cons (finaliser_new_ptr(),
 	        finaliser_cons (FNR(vec),
 	                        finaliser_new_ptr())))) ;
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
-void test_vec_flat_free(CuTest *tc)
+void test_vec_flat_free(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t n = 10;
 	vec *v = vec_new(vec_sizeof());
 	for (size_t i = 0; i < n; i++) {
@@ -434,30 +434,30 @@ void test_vec_flat_free(CuTest *tc)
 			vobj e = {(int)i, (double)i};
 			vec_push(c, &e);
 		}
-		CuAssertSizeTEquals(tc, i, vec_len(c));
+		CTASSERT_EQ_SIZE(test, i, vec_len(c));
 		vec_push(v, c);
 		FREE(c);
 	}
-	CuAssertSizeTEquals(tc, n, vec_len(v));
+	CTASSERT_EQ_SIZE(test, n, vec_len(v));
 	for (size_t i = 0; i < n; i++) {
 		vec *c = (vec *)vec_get(v, i);
 		for (size_t j = 0; j < i; j++) {
 			vobj e = {(int)i, (double)i};
 			vec_push(c, &e);
 		}
-		CuAssertSizeTEquals(tc, 2 * i, vec_len(c));
+		CTASSERT_EQ_SIZE(test, 2 * i, vec_len(c));
 	}
-	CuAssertSizeTEquals(tc, n, vec_len(v));
+	CTASSERT_EQ_SIZE(test, n, vec_len(v));
 
 	DESTROY(v,  finaliser_cons  ( FNR(vec),  finaliser_cons ( FNR(vec),
 	        finaliser_new_empty()  ) ) ) ;
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 
 }
 
-void test_vec_cat(CuTest *tc)
+void test_vec_cat(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	vec *v1 = vec_new(sizeof(vobj));
 	for (size_t i = 0; i < 100; i++) {
 		vobj o = {.i = (int)i, .d = (double)i};
@@ -469,26 +469,26 @@ void test_vec_cat(CuTest *tc)
 		vec_push(v2, &o);
 	}
 	vec_cat(v1, v2);
-	CuAssertSizeTEquals(tc, 200, vec_len(v1));
-	CuAssertSizeTEquals(tc, 100, vec_len(v2));
+	CTASSERT_EQ_SIZE(test, 200, vec_len(v1));
+	CTASSERT_EQ_SIZE(test, 100, vec_len(v2));
 	for (size_t i = 100; i < 200; i++) {
 		const vobj *o = vec_get(v2, i - 100);
-		CuAssertIntEquals(tc, (int)i, o->i);
-		CuAssertDblEquals(tc, (double)i, o->d, 0.1);
+		CTASSERT_EQ_INT(test, (int)i, o->i);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)i, o->d, 0.1, 0);
 	}
 	DESTROY_FLAT(v2, vec);
 	for (size_t i = 0; i < 200; i++) {
 		const vobj *o = vec_get(v1, i);
-		CuAssertIntEquals(tc, (int)i, o->i);
-		CuAssertDblEquals(tc, (double)i, o->d, 0.1);
+		CTASSERT_EQ_INT(test, (int)i, o->i);
+		CTASSERT_EQ_DOUBLE_TOL(test, (double)i, o->d, 0.1, 0);
 	}
 	DESTROY_FLAT(v1, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
-void test_vec_get_speed(CuTest *tc)
+void test_vec_get_speed(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t n = 1000000;
 	int *arr = ARR_NEW(int, n);
 	vec *v = vec_new_int();
@@ -534,13 +534,13 @@ void test_vec_get_speed(CuTest *tc)
 	DEBUG_EXEC(printf("random vec time = %ld\n", t));
 	FREE(arr);
 	DESTROY_FLAT(v, vec);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_arr_of_from_vec(CuTest *tc)
+void test_vec_arr_of_from_vec(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	size_t n = 100;
 	vec *v = vec_new_int();
 	for (size_t i = 0; i < n; i++) {
@@ -548,38 +548,38 @@ void test_vec_arr_of_from_vec(CuTest *tc)
 	}
 	ARRAY(int) A = ARRAY_NEW_FROM_ARR(int, n, vec_detach(v));
 	for (size_t i = 0; i < n; i++) {
-		CuAssertIntEquals(tc, (int)i, A.arr[i]);
+		CTASSERT_EQ_INT(test, (int)i, A.arr[i]);
 	}
 	FREE(A.arr);
-	CuAssert(tc, "Memory leak.", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak.");
 }
 
 
-void test_vec_force_fail(CuTest *tc)
+void test_vec_force_fail(ctest *test)
 {
-	CuAssert(tc, "Fail", false);
+	CTASSERT_MSG(test, false, "Fail");
 }
 
 
-CuSuite *vec_get_test_suite()
+ctsuite *vec_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("vec");
-	SUITE_ADD_TEST(suite, test_vec_new);
-	SUITE_ADD_TEST(suite, test_vec_app);
-	SUITE_ADD_TEST(suite, test_vec_bsearch);
-	SUITE_ADD_TEST(suite, test_vec_cat);
-	SUITE_ADD_TEST(suite, test_vec_get_cpy);
-	SUITE_ADD_TEST(suite, test_vec_set);
-	SUITE_ADD_TEST(suite, test_vec_ins);
-	SUITE_ADD_TEST(suite, test_vec_del);
-	SUITE_ADD_TEST(suite, test_vec_swap);
-	SUITE_ADD_TEST(suite, test_vec_reverse);
-	SUITE_ADD_TEST(suite, test_vec_iter);
-	SUITE_ADD_TEST(suite, test_vec_radixsort);
-	SUITE_ADD_TEST(suite, test_vec_qsort);
-	SUITE_ADD_TEST(suite, test_vec_free);
-	SUITE_ADD_TEST(suite, test_vec_flat_free);
-	SUITE_ADD_TEST(suite, test_vec_arr_of_from_vec);
-	//SUITE_ADD_TEST(suite, test_vec_force_fail);
+	ctsuite *suite = ctsuite_new("vec");
+	ctsuite_add_test_from_func(suite, test_vec_new);
+	ctsuite_add_test_from_func(suite, test_vec_app);
+	ctsuite_add_test_from_func(suite, test_vec_bsearch);
+	ctsuite_add_test_from_func(suite, test_vec_cat);
+	ctsuite_add_test_from_func(suite, test_vec_get_cpy);
+	ctsuite_add_test_from_func(suite, test_vec_set);
+	ctsuite_add_test_from_func(suite, test_vec_ins);
+	ctsuite_add_test_from_func(suite, test_vec_del);
+	ctsuite_add_test_from_func(suite, test_vec_swap);
+	ctsuite_add_test_from_func(suite, test_vec_reverse);
+	ctsuite_add_test_from_func(suite, test_vec_iter);
+	ctsuite_add_test_from_func(suite, test_vec_radixsort);
+	ctsuite_add_test_from_func(suite, test_vec_qsort);
+	ctsuite_add_test_from_func(suite, test_vec_free);
+	ctsuite_add_test_from_func(suite, test_vec_flat_free);
+	ctsuite_add_test_from_func(suite, test_vec_arr_of_from_vec);
+	//ctsuite_add_test_from_func(suite, test_vec_force_fail);
 	return suite;
 }

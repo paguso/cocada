@@ -1,6 +1,4 @@
 
-#include "CuTest.h"
-
 #include "ctest.h"
 #include "cstrutil.h"
 #include "memdbg.h"
@@ -68,58 +66,63 @@ void teardown()
 	DESTROY_FLAT(suite, ctsuite);
 }
 
-void test_csuite_fprint(CuTest *tc)
+void test_csuite_fprint(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	setup();
 	ctsuite_fprint(suite, stdout);
 	teardown();
-	if (!memdbg_is_empty()) {
-		memdbg_print_stats(stderr, true);
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stderr, cp);
 	}
-	CuAssert(tc, "Memory leak", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "Memory leak");
 }
 
 
-void test_csuite_run(CuTest *tc)
+void test_csuite_run(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	setup();
 	vec *names = vec_new(sizeof(cstr));
 	vec_push_cstr(names, cstr_clone(""));
 	vec_push_cstr(names, cstr_clone("child 1"));
 	vec_push_cstr(names, cstr_clone("named_func"));
+	// selects all of "child 1" (including "child 1.1") and named_func:
+	// fail_func fails in "child 1" and in "child 1.1"
 	int res = ctsuite_run(suite, names);
+	CTASSERT_EQ_INT(test, 2, res);
 	DESTROY(names, finaliser_cons(FNR(vec), finaliser_new_ptr()));
 	teardown();
-	if (!memdbg_is_empty()) {
-		memdbg_print_stats(stderr, true);
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stderr, cp);
 	}
-	CuAssert(tc, "", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "");
 }
 
 
 
-void test_csuite_run_all(CuTest *tc)
+void test_csuite_run_all(ctest *test)
 {
-	memdbg_reset();
+	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	setup();
+	// fail_func fails in each of the 4 suites, plus fail_helper_func in "main"
 	int res = ctsuite_run_all(suite);
+	CTASSERT_EQ_INT(test, 5, res);
 	teardown();
-	if (!memdbg_is_empty()) {
-		memdbg_print_stats(stderr, true);
+	if (!memdbg_is_empty_since(cp)) {
+		memdbg_print_since(stderr, cp);
 	}
-	CuAssert(tc, "", memdbg_is_empty());
+	CTASSERT_MSG(test, memdbg_is_empty_since(cp), "");
 }
 
 
 
-CuSuite *ctest_get_test_suite()
+ctsuite *ctest_get_test_suite()
 {
-	CuSuite *suite = CuSuiteNew("ctest");
-	SUITE_ADD_TEST(suite, test_csuite_fprint);
-	SUITE_ADD_TEST(suite, test_csuite_run_all);
-	SUITE_ADD_TEST(suite, test_csuite_run);
+	ctsuite *suite = ctsuite_new("ctest");
+	ctsuite_add_test_from_func(suite, test_csuite_fprint);
+	ctsuite_add_test_from_func(suite, test_csuite_run_all);
+	ctsuite_add_test_from_func(suite, test_csuite_run);
 	return suite;
 }
 
