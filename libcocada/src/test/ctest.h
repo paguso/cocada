@@ -38,7 +38,33 @@
  * @brief Cocada Unit Test framework.
  * @author Paulo Fonseca
  *
- * This is based on CuTest (https://github.com/ennorehling/cutest)
+ * ## Main concepts:
+ * - A (unit) test (#ctest) is associated to a test function (#ctest_fn).
+ * - A test suite (#ctsuite) contains tests and/or nested sub-suites.
+ * - One can run tests directly (#ctest_run) or, more commonly, via
+ *  test suites (#ctsuite_run_all).
+ * - One can also selectively run only some tests/sub-suites of
+ *   test suites (#ctsuite_run).
+ *
+ * ## Typical workflow:
+ * 1. Create a test suite (#ctsuite_new) for each class/header;
+ * 2. Write test functions (#ctest_fn) for the functionalities;
+ * you want to test. The test function must use the various assertions
+ * contained in this header;
+ * 3. Add those tests to the suite (#ctsuite_add_test_from_func);
+ * 4. Run the suite (#ctsuite_run_all).
+ *
+ * The test runner will run the tests, print summary information and
+ * return the number of passed, failed, and skipped tests (#ctsuite_run_res).
+ *
+ * COCADA includes a separate source dir for unit tests for
+ * each module (under `<module>/test`). Then each module includes
+ * a global `<module>/test/alltests.c` that creates and aggregates
+ * all suites under a global suite (called simply "all"). The main
+ * funtion created via #CTMAIN makes it compile into an application to
+ * run those tests.
+ *
+ * *This framework is based on CuTest (https://github.com/ennorehling/cutest)*
  */
 
 
@@ -93,7 +119,7 @@ struct ctest {
 
 
 /**
- * @brief Unit test constructuor.
+ * @brief Unit test constructor.
  * This is normally used indirectly via #ctsuite_add_test_from_func
  */
 ctest* ctest_new(const char *name, ctest_fn func);
@@ -169,6 +195,17 @@ void ctsuite_fprint(const ctsuite *self, FILE *stream);
 	ctsuite_add_test(suite, test);\
 	} while (0)
 
+
+/**
+ * @brief ctsuite test exectuion result.
+ */
+typedef  struct ctsuite_run_res {
+	int npassed;    /**< Number of passed tests */
+	int nfailed;    /**< Number of failed tests */
+	int nskipped;   /**< Number of skipped tests */
+
+} ctsuite_run_res;
+
 /**
  * @brief Runs the tests and suits within the given suite, whose names match one of
  * the names given in the vector @p names.
@@ -178,14 +215,15 @@ void ctsuite_fprint(const ctsuite *self, FILE *stream);
  * @param quiet if true, supress output to stdtout and stderr during test execution
  * @return The number of failed tests.
  */
-int ctsuite_run(ctsuite *self, vec* names, bool quiet);
+ctsuite_run_res ctsuite_run(ctsuite *self, vec* names, bool quiet);
 
 
 /**
  * @brief Runs all the tests of the given suite and its sub-suites recursively.
  * @param quiet if true, supress output to stdtout and stderr during test execution
+ * @return The number of failed tests.
  */
-int ctsuite_run_all(ctsuite *self, bool quiet);
+ctsuite_run_res ctsuite_run_all(ctsuite *self, bool quiet);
 
 
 /**
@@ -428,7 +466,7 @@ do {\
 int main(int argc, char **argv)\
 {\
 	ctsuite *root = create_test_suite();\
-	int nfail = 0;\
+	ctsuite_run_res res = {0, 0, 0};\
 	bool quiet = false, list = false;\
 	int iarg;\
 	for (iarg = 1; iarg < argc; iarg++) {\
@@ -440,17 +478,17 @@ int main(int argc, char **argv)\
 		fprintf(stdout, "Available tests\n");\
 		ctsuite_fprint(root, stdout);\
 	} else if (iarg == argc) {\
-		nfail = ctsuite_run_all(root, quiet);\
+		res = ctsuite_run_all(root, quiet);\
 	} else {\
 		vec *names = vec_new(sizeof(char *));\
 		for (int i = iarg; i < argc; i++) {\
 			vec_push_rawptr(names, argv[i]);\
 		}\
-		nfail = ctsuite_run(root, names, quiet);\
+		res = ctsuite_run(root, names, quiet);\
 		DESTROY_FLAT(names, vec);\
 	}\
 	DESTROY_FLAT(root, ctsuite);\
-	return (nfail == 0) ? 0 : 1;\
+	return (res.nfailed == 0) ? 0 : 1;\
 }
 
 

@@ -89,8 +89,8 @@ void test_csuite_run(ctest *test)
 	vec_push_cstr(names, cstr_clone("named_func"));
 	// selects all of "child 1" (including "child 1.1") and named_func:
 	// fail_func fails in "child 1" and in "child 1.1"
-	int res = ctsuite_run(suite, names, false);
-	CTASSERT_EQ_INT(test, 2, res);
+	ctsuite_run_res res = ctsuite_run(suite, names, false);
+	CTASSERT_EQ_INT(test, 2, res.nfailed);
 	DESTROY(names, finaliser_cons(FNR(vec), finaliser_new_ptr()));
 	teardown();
 	if (!memdbg_is_empty_since(cp)) {
@@ -106,8 +106,8 @@ void test_csuite_run_all(ctest *test)
 	memdbg_checkpoint_t cp = memdbg_checkpoint();
 	setup();
 	// fail_func fails in each of the 4 suites, plus fail_helper_func in "main"
-	int res = ctsuite_run_all(suite, false);
-	CTASSERT_EQ_INT(test, 5, res);
+	ctsuite_run_res res = ctsuite_run_all(suite, false);
+	CTASSERT_EQ_INT(test, 5, res.nfailed);
 	teardown();
 	if (!memdbg_is_empty_since(cp)) {
 		memdbg_print_since(stderr, cp);

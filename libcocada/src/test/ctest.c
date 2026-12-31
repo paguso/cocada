@@ -252,25 +252,30 @@ static void _print_summary(char* suite_name, int npassed, int nfailed, int nskip
 		printf("  \x1b[38;5;245mSkipped: %d\x1b[0m\n", nskipped);
 }
 
-int ctsuite_run(ctsuite *self, vec *names, bool quiet)
+
+ctsuite_run_res ctsuite_run(ctsuite *self, vec *names, bool quiet)
 {
 	int npassed=0, nfailed=0, nskipped=0;
 	strbuf *summ = strbuf_new();
 	int ret =  _ctsuite_run(self, 0, false, names, &npassed, &nfailed, &nskipped, summ, quiet);
 	_print_summary(self->name, npassed, nfailed, nskipped, summ);
 	strbuf_free(summ);
-	return ret;
+	return (ctsuite_run_res) {
+		.nfailed = nfailed, .npassed = npassed, .nskipped = nskipped
+	};
 }
 
 
-int ctsuite_run_all(ctsuite *self, bool quiet)
+ctsuite_run_res ctsuite_run_all(ctsuite *self, bool quiet)
 {
 	int npassed=0, nfailed=0, nskipped=0;
 	strbuf *summ = strbuf_new();
 	int ret =  _ctsuite_run(self, 0, true, NULL, &npassed, &nfailed, &nskipped, summ, quiet);
 	_print_summary(self->name, npassed, nfailed, nskipped, summ);
 	strbuf_free(summ);
-	return ret;
+	return (ctsuite_run_res) {
+		.nfailed = nfailed, .npassed = npassed, .nskipped = nskipped
+	};
 }
 
 
